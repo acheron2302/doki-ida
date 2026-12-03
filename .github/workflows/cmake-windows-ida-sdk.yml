@@ -306,15 +306,28 @@ jobs:
           python -m hcli plugin lint $archive.FullName
           if ($LASTEXITCODE -ne 0) { throw "hcli plugin lint failed (exit $LASTEXITCODE)" }
 
+      - name: Collect release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # Stage the archive next to the build info and upload that one
+          # directory. Uploading several paths makes upload-artifact use
+          # their least common ancestor as the artifact root, which would
+          # keep the "dist/" and "artifacts/" sub-directories inside the
+          # artifact and push the archive one level deeper than the
+          # release job expects.
+          $archive = Get-ChildItem "dist\*.zip" | Select-Object -First 1
+          if (-not $archive) { throw "no plugin archive produced" }
+          Copy-Item $archive.FullName "artifacts\"
+          Get-ChildItem "artifacts" | Select-Object Name, Length | Format-Table
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           if-no-files-found: error
           retention-days: 14
-          path: |
-            dist/*.zip
-            artifacts/*.txt
+          path: artifacts
 
   release:
     name: Publish GitHub release (tags only)
@@ -336,7 +349,10 @@ jobs:
           artifact="${{ needs.discover-sdk-tags.outputs.release_artifact }}"
           echo "release build: ${{ needs.discover-sdk-tags.outputs.release_sdk_minor }}"
           ls -l "artifacts/$artifact"
-          test -n "$(find "artifacts/$artifact" -maxdepth 1 -name '*.zip' -print -quit)"
+          if ! find "artifacts/$artifact" -maxdepth 1 -name '*.zip' -print -quit | grep -q .; then
+            echo "::error::no plugin archive in artifacts/$artifact" >&2
+            exit 1
+          fi
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
