@@ -308,9 +308,10 @@ if(WIN32)
     # embed step above (DOKI_EMBED_CATALOG=ON), so no separate catalog
     # file needs to be staged.
     #
-    # The plugin links against IDA's Qt, whose ABI changes between IDA
-    # releases, so each IDA version needs its own archive. The packaged
-    # manifest pins plugin.idaVersions to that exact version.
+    # One archive per release: the plugin is built against the oldest
+    # supported IDA SDK and stays valid for every IDA version in the
+    # range that ida-plugin.json declares, so the archive is not tied
+    # to a single IDA version.
     #
     # ida-cmake reports IDA_SDK_VERSION as "<major>.<minor * 100>",
     # e.g. "9.30" for SDK 930. IDA itself reports "9.3", and that is the
@@ -327,5 +328,5 @@ if(WIN32)
                 "-IdaVersion" "${DOKI_IDA_VERSION}"
         DEPENDS doki_theme
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        COMMENT "Packaging doki-theme v${DOKI_VERSION} for IDA ${DOKI_IDA_VERSION}")
+        COMMENT "Packaging doki-theme v${DOKI_VERSION} (built against IDA ${DOKI_IDA_VERSION})")
 endif()

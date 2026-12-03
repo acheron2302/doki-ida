@@ -3,7 +3,7 @@
 # The archive layout is the one the Hex-Rays plugin manager expects
 # (see https://docs.hex-rays.com/developer/publishing-plugins):
 #
-#   dist/doki-theme-ida9.4-1.0.0.zip
+#   dist/doki-theme-1.0.0.zip
 #   └── doki-theme/
 #       ├── ida-plugin.json      # plugin manifest (root of the plugin dir)
 #       ├── doki_theme.dll       # native plugin, next to the manifest
@@ -21,6 +21,12 @@
 # The plugin name ("doki-theme") must match the directory name so the
 # installed plugin directory matches the manifest's plugin.name.
 #
+# One archive per release. The binary is built against the oldest
+# supported IDA SDK and stays valid for every IDA version in the range
+# that ida-plugin.json declares, so the archive is not tied to a single
+# IDA version. The CI matrix still compiles the plugin against every
+# supported SDK to catch API drift early.
+#
 # Sticker and wallpaper assets are downloaded on demand from the
 # doki-theme CDN (see src/doki/assets.cpp) and cached under
 # $IDAUSR\doki-theme\cache\. They are NOT bundled in this package.
@@ -37,26 +43,68 @@ param(
    [string]$Version = "1.0.0",
    [string]$DllPath = "",
    [string]$CurlDir = "",
-   # IDA version this build targets, e.g. "9.2". It becomes the
-   # plugin.idaVersions spec of the packaged manifest: the Qt ABI the
-   # plugin links against differs between IDA releases, so each IDA
-   # version needs its own build and its own archive.
+   # IDA version this binary was built against, e.g. "9.2". It is not
+   # written into the manifest: the packaged manifest declares the
+   # supported IDA range (see ida-plugin.json) because one binary
+   # serves every version in that range. The value is only used to
+   # check that the build SDK is inside the declared range.
    [string]$IdaVersion = ""
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
+# True when $Version (e.g. "9.2") satisfies every clause of $Spec
+# (e.g. ">=9.2,<=9.5"). Clauses are ANDed, like hcli's version specs.
+function Test-IdaVersionInSpec {
+  param([string]$Version, [string]$Spec)
+
+  $parts = $Version.TrimStart('v').Split('.')
+  $major = [int]$parts[0]
+  $minor = if ($parts.Count -gt 1) { [int]$parts[1] } else { 0 }
+
+  foreach ($clause in ($Spec -split ',')) {
+    $c = $clause.Trim()
+    if ($c -notmatch '^(>=|<=|==|>|<)?\s*v?(\d+)(?:\.(\d+))?$') {
+      throw "cannot parse IDA version clause '$c' in spec '$Spec'"
+    }
+    $op   = if ($Matches[1]) { $Matches[1] } else { '==' }
+    $cmaj = [int]$Matches[2]
+    $cmin = if ($Matches[3]) { [int]$Matches[3] } else { 0 }
+    $cmp  = if ($major -ne $cmaj) { $major - $cmaj } else { $minor - $cmin }
+    $ok = $false
+    if ($op -eq '>=') { $ok = ($cmp -ge 0) }
+    elseif ($op -eq '<=') { $ok = ($cmp -le 0) }
+    elseif ($op -eq '>') { $ok = ($cmp -gt 0) }
+    elseif ($op -eq '<') { $ok = ($cmp -lt 0) }
+    else { $ok = ($cmp -eq 0) }
+    if (-not $ok) { return $false }
+  }
+  return $true
+}
+
 # The plugin directory name must equal plugin.name in ida-plugin.json:
 # HCLI installs the manifest's directory as $IDAUSR/plugins/<plugin.name>/.
 $manifest = Get-Content -LiteralPath (Join-Path $repoRoot "ida-plugin.json") -Raw | ConvertFrom-Json
 $pluginName = $manifest.plugin.name
+
+# The shipped archive serves every IDA version in the declared range, so
+# the range must be a range: an exact pin collapses the plugin manager's
+# per-version routing (and the plugin repository's compatibility display)
+# back to a single IDA version.
+$spec = [string]$manifest.plugin.idaVersions
+if ($spec -notmatch '[<>]') {
+  throw "ida-plugin.json declares idaVersions '$spec'; it must be a range such as '>=9.2,<=9.5'."
+}
+if ($IdaVersion -and -not (Test-IdaVersionInSpec -Version $IdaVersion -Spec $spec)) {
+  throw "ida-plugin.json declares idaVersions '$spec', which does not cover the IDA version this build targets ($IdaVersion)."
+}
 $stage = Join-Path $repoRoot "dist\$pluginName"
-# One archive per supported IDA version: the plugin links against IDA's
-# Qt, whose ABI changes between IDA releases, so each IDA version needs
-# its own build. HCLI picks the archive matching the user's IDA version.
-$suffix = if ($IdaVersion) { "-ida$IdaVersion" } else { "" }
-$zip   = Join-Path $repoRoot "dist\$pluginName$suffix-$Version.zip"
+# One archive per release: the binary serves every IDA version in the
+# range declared by ida-plugin.json, so the archive is not tagged with
+# an IDA version. HCLI hands this single archive to every user whose
+# IDA version is in that range.
+$zip = Join-Path $repoRoot "dist\$pluginName-$Version.zip"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 
 New-Item -ItemType Directory -Force $stage | Out-Null
@@ -92,11 +140,8 @@ $manifestPath = Join-Path $stage "ida-plugin.json"
 try {
   $text = Get-Content -LiteralPath $manifestPath -Raw
   $text = [regex]::Replace($text, '("version"\s*:\s*)"[^"]*"', "`$1""$Version""")
-  if ($IdaVersion) {
-    # Pin the spec to the IDA version this binary was built against: the
-    # Qt ABI the plugin links against differs between IDA releases.
-    $text = [regex]::Replace($text, '("idaVersions"\s*:\s*)"[^"]*"', "`$1""==$IdaVersion""")
-  }
+  # plugin.idaVersions is left as declared in ida-plugin.json: the
+  # archive serves every IDA version in that range.
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText($manifestPath, $text, $utf8NoBom)
 } catch {

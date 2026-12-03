@@ -1,7 +1,7 @@
 # Installing Doki Theme for IDA
 
 ## Requirements
-- IDA Pro 9.2 or newer (Windows, x64).
+- IDA Pro 9.2 - 9.5 (Windows, x64).
 - Internet access on the first apply of each theme (subsequent applies
   work offline from the local cache).
 
@@ -16,8 +16,8 @@ is installed into `$IDAUSR\plugins\doki-theme\`, and IDA loads it on the
 next start.
 
 **From the release ZIP**
-Each release carries one archive per supported IDA version, named
-`doki-theme-ida<IDA version>-<plugin version>.zip`. Unpack it and copy the
+Each release carries a single archive, `doki-theme-<plugin version>.zip`,
+that works on every supported IDA version (9.2 - 9.5). Unpack it and copy the
 `doki-theme` folder into your IDA `plugins` directory, either:
    - the IDA install dir: `<IDADIR>\plugins\`, or
    - your user dir: `%APPDATA%\Hex-Rays\IDA Pro\plugins\` (`$IDAUSR`).
@@ -25,9 +25,9 @@ Each release carries one archive per supported IDA version, named
 The folder must keep `ida-plugin.json` next to `doki_theme.dll`; that
 manifest is what tells IDA and the plugin manager which file to load.
 
-   > Use the archive matching your IDA version. The plugin links against
-   > the Qt build that ships with IDA, and that ABI changes between IDA
-   > releases.
+   > The archive is not tied to one IDA version: it is built against the
+   > oldest supported SDK (9.2) and is valid on every release in the
+   > range declared by `plugin.idaVersions`.
 
 The theme catalog is embedded in the DLL, so there is no separate
 `theme_catalog.json` to install. Sticker and wallpaper images are NOT

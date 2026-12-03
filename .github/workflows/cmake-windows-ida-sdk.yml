@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.discover.outputs.matrix }}
+      release_artifact: ${{ steps.discover.outputs.release_artifact }}
+      release_sdk_minor: ${{ steps.discover.outputs.release_sdk_minor }}
     steps:
       - name: Pick latest public HexRaysSA/ida-sdk tag per minor (>= 9.2)
         id: discover
@@ -88,8 +90,16 @@ jobs:
           print("Selected SDK tags:")
           for entry in matrix:
               print(f"  {entry['sdk_minor']} -> {entry['sdk_ref']}")
+          # The release ships the binary built against the OLDEST
+          # supported SDK: it is the most compatible one, since the
+          # plugin only uses SDK surfaces that are unchanged across
+          # the range and Qt/IDA APIs are forward compatible.
+          oldest = matrix[0]
+          print(f"release build: {oldest['sdk_minor']} ({oldest['artifact_name']})")
           with open(os.environ["GITHUB_OUTPUT"], "w") as f:
-              f.write("matrix=" + json.dumps({"include": matrix}))
+              f.write("matrix=" + json.dumps({"include": matrix}) + "\n")
+              f.write(f"release_artifact={oldest['artifact_name']}\n")
+              f.write(f"release_sdk_minor={oldest['sdk_minor']}\n")
           PY
 
   build:
@@ -276,10 +286,10 @@ jobs:
           IDASDK: ${{ github.workspace }}\idasdk
         run: |
           $ErrorActionPreference = "Stop"
-          # One archive per IDA version: the plugin links against IDA's Qt,
-          # whose ABI changes between IDA releases, so each IDA version needs
-          # its own build. The manifest pins plugin.idaVersions to this
-          # exact version, and HCLI picks the matching archive.
+          # One archive per release. The manifest declares the supported
+          # IDA range (see ida-plugin.json); every matrix build packages
+          # the same layout, and the release publishes the archive built
+          # against the oldest supported SDK (the most compatible one).
           .\tools\package.ps1 `
             -Version "${{ steps.version.outputs.version }}" `
             -IdaVersion "${{ matrix.sdk_minor }}" `
@@ -309,7 +319,7 @@ jobs:
   release:
     name: Publish GitHub release (tags only)
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
-    needs: build
+    needs: [build, discover-sdk-tags]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -319,9 +329,19 @@ jobs:
         with:
           path: artifacts
 
+      - name: Verify the release archive exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact="${{ needs.discover-sdk-tags.outputs.release_artifact }}"
+          echo "release build: ${{ needs.discover-sdk-tags.outputs.release_sdk_minor }}"
+          ls -l "artifacts/$artifact"
+          test -n "$(find "artifacts/$artifact" -maxdepth 1 -name '*.zip' -print -quit)"
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            artifacts/**/*.zip
+            artifacts/${{ needs.discover-sdk-tags.outputs.release_artifact }}/*.zip
+            artifacts/${{ needs.discover-sdk-tags.outputs.release_artifact }}/*.txt

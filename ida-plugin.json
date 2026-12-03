@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "description": "Anime character themes (color palettes, stickers and wallpapers) for IDA Pro, ported from doki-theme.",
     "license": "MIT",
-    "idaVersions": ">=9.2",
+    "idaVersions": ">=9.2,<=9.5",
     "platforms": [
       "windows-x86_64"
     ],
