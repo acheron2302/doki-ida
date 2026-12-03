@@ -1,21 +1,37 @@
 # Installing Doki Theme for IDA
 
 ## Requirements
-- IDA Pro 9.0+ (developed and tested against IDA 9.4 / SDK 9.3, x64).
+- IDA Pro 9.2 or newer (Windows, x64).
 - Internet access on the first apply of each theme (subsequent applies
   work offline from the local cache).
 
 ## Install
-**Install from the release ZIP**
-1. Copy `plugins\doki_theme.dll` into your IDA `plugins` directory, either:
+
+**From the Hex-Rays Plugin Manager (recommended)**
+```console
+hcli plugin install doki-theme
+```
+`hcli` is the [Hex-Rays CLI](https://hcli.docs.hex-rays.com/). The plugin
+is installed into `$IDAUSR\plugins\doki-theme\`, and IDA loads it on the
+next start.
+
+**From the release ZIP**
+Each release carries one archive per supported IDA version, named
+`doki-theme-ida<IDA version>-<plugin version>.zip`. Unpack it and copy the
+`doki-theme` folder into your IDA `plugins` directory, either:
    - the IDA install dir: `<IDADIR>\plugins\`, or
    - your user dir: `%APPDATA%\Hex-Rays\IDA Pro\plugins\` (`$IDAUSR`).
-   The theme catalog is embedded in the DLL, so there is no separate
-   `theme_catalog.json` to install.
 
-   Sticker and wallpaper images are NOT shipped in the package; the plugin
-   downloads them on first use.
-2. Start IDA and open a database.
+The folder must keep `ida-plugin.json` next to `doki_theme.dll`; that
+manifest is what tells IDA and the plugin manager which file to load.
+
+   > Use the archive matching your IDA version. The plugin links against
+   > the Qt build that ships with IDA, and that ABI changes between IDA
+   > releases.
+
+The theme catalog is embedded in the DLL, so there is no separate
+`theme_catalog.json` to install. Sticker and wallpaper images are NOT
+shipped in the package; the plugin downloads them on first use.
 
 ## First-use asset download
 The first time you apply a character, the plugin downloads its sticker
@@ -53,6 +69,11 @@ Your selected character, sticker and wallpaper preferences persist
 across restarts (`%APPDATA%\Hex-Rays\IDA Pro\doki-theme\config.json`).
 
 ## Uninstall
-Remove `plugins\doki_theme.dll`, the `doki-theme\` folder, and any
+Installed through the plugin manager:
+```console
+hcli plugin uninstall doki-theme
+```
+Installed from a ZIP: remove the `doki-theme` folder from the IDA
+`plugins` directory, the `doki-theme\` folder under `$IDAUSR`, and any
 `themes\doki-*` folders. Use *Options ▸ Colors* (or **Restore default**)
 to pick a non-doki theme.

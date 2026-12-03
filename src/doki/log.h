@@ -11,7 +11,7 @@
 #include <kernwin.hpp>
 
 #ifndef DOKI_VERSION
-#  define DOKI_VERSION "0.1.0"
+#  define DOKI_VERSION "1.0.0"
 #endif
 
 namespace doki

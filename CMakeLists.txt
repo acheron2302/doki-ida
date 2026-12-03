@@ -41,7 +41,7 @@ if(WIN32 AND MSVC)
     endif()
 endif()
 
-set(DOKI_VERSION "0.1.0")
+set(DOKI_VERSION "1.0.0")
 
 # ---------------------------------------------------------------------------
 # Sources. Phase 1 is just the skeleton; later phases append to DOKI_SOURCES.
@@ -303,15 +303,29 @@ if(WIN32)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         COMMENT "Snapshotting doki-master-theme definitions into third_party/")
 
-    # Packaging: stage DLL + attribution into a distributable zip. The
-    # theme catalog is embedded into doki_theme.dll by the embed step
-    # above (DOKI_EMBED_CATALOG=ON), so no separate catalog file needs
-    # to be staged.
+    # Packaging: stage the DLL, manifest, logo and docs into a plugin
+    # archive. The theme catalog is embedded into doki_theme.dll by the
+    # embed step above (DOKI_EMBED_CATALOG=ON), so no separate catalog
+    # file needs to be staged.
+    #
+    # The plugin links against IDA's Qt, whose ABI changes between IDA
+    # releases, so each IDA version needs its own archive. The packaged
+    # manifest pins plugin.idaVersions to that exact version.
+    #
+    # ida-cmake reports IDA_SDK_VERSION as "<major>.<minor * 100>",
+    # e.g. "9.30" for SDK 930. IDA itself reports "9.3", and that is the
+    # form the version specifier uses, so drop the trailing zero.
+    set(DOKI_IDA_VERSION "${IDA_SDK_VERSION}")
+    if(DOKI_IDA_VERSION MATCHES "^([0-9]+)\\.([0-9]+)0$")
+        set(DOKI_IDA_VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
+    endif()
+
     add_custom_target(package
         COMMAND powershell -ExecutionPolicy Bypass
                 -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/package.ps1"
                 "-Version" "${DOKI_VERSION}"
+                "-IdaVersion" "${DOKI_IDA_VERSION}"
         DEPENDS doki_theme
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        COMMENT "Packaging doki-theme-ida v${DOKI_VERSION}")
+        COMMENT "Packaging doki-theme v${DOKI_VERSION} for IDA ${DOKI_IDA_VERSION}")
 endif()

@@ -249,14 +249,52 @@ jobs:
           $info | Out-File -FilePath "artifacts\build-info.txt" -Encoding utf8
           "${{ matrix.sdk_ref }}" | Out-File -FilePath "artifacts\ida-sdk-ref.txt" -Encoding utf8
 
-      - name: Package doki-theme-ida zip
+      - name: Resolve plugin version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # The Hex-Rays plugin repository indexes the version declared in
+          # ida-plugin.json, so on a release it must match the tag exactly.
+          # Non-tag builds (branch pushes, pull requests) produce a
+          # throwaway archive that is never published; give it a dev version.
+          $tag = "${{ github.ref_name }}"
+          if ("${{ github.ref }}" -like 'refs/tags/v*') {
+            $version = $tag -replace '^v', ''
+            if ($version -notmatch '^\d+\.\d+\.\d+$') {
+              throw "release tag '$tag' does not yield an x.y.z plugin version"
+            }
+          } else {
+            $version = "0.0.0-dev"
+          }
+          Write-Host "plugin version: $version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Package plugin archive
         shell: pwsh
         env:
           IDASDK: ${{ github.workspace }}\idasdk
         run: |
           $ErrorActionPreference = "Stop"
-          $ver = "0.1.0-${{ matrix.sdk_ref }}"
-          .\tools\package.ps1 -Version $ver -DllPath "${{ steps.verify_dll.outputs.dll_path }}"
+          # One archive per IDA version: the plugin links against IDA's Qt,
+          # whose ABI changes between IDA releases, so each IDA version needs
+          # its own build. The manifest pins plugin.idaVersions to this
+          # exact version, and HCLI picks the matching archive.
+          .\tools\package.ps1 `
+            -Version "${{ steps.version.outputs.version }}" `
+            -IdaVersion "${{ matrix.sdk_minor }}" `
+            -DllPath "${{ steps.verify_dll.outputs.dll_path }}"
+
+      - name: Validate plugin archive with hcli
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --quiet ida-hcli
+          $archive = Get-ChildItem "dist\*.zip" | Select-Object -First 1
+          if (-not $archive) { throw "no plugin archive produced" }
+          Write-Host "linting $($archive.Name)"
+          python -m hcli plugin lint $archive.FullName
+          if ($LASTEXITCODE -ne 0) { throw "hcli plugin lint failed (exit $LASTEXITCODE)" }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
