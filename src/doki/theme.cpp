@@ -110,6 +110,98 @@ static void parse_background(const nlohmann::json &node, DokiBackground *out)
 }
 
 //----------------------------------------------------------------------------
+// Raw CSS overrides ("idaOverrides": selector -> property -> value). The CSS
+// generator emits them verbatim, so every token is validated here: a
+// hand-written definition must not be able to inject CSS structure.
+static bool is_safe_css_prop(const std::string &s)
+{
+  if ( s.empty() || s.size() > 128 )
+    return false;
+  for ( char c : s )
+    if ( !(isalnum((unsigned char)c) || c == '-' || c == '_' || c == '.') )
+      return false;
+  return true;
+}
+
+static bool is_safe_css_value(const std::string &s)
+{
+  if ( s.empty() || s.size() > 1024 )
+    return false;
+  // Newlines are legal inside a CSS value (multi-line gradients); only
+  // statement terminators and comment markers could break out of the block.
+  if ( s.find("/*") != std::string::npos || s.find("*/") != std::string::npos )
+    return false;
+  for ( char c : s )
+    if ( c == ';' || c == '{' || c == '}' )
+      return false;
+  return true;
+}
+
+static bool is_safe_css_selector(const std::string &s)
+{
+  if ( s.empty() || s.size() > 256 )
+    return false;
+  // '>' is a legitimate combinator (e.g. "QComboBox > QLineEdit"); braces,
+  // semicolons, newlines and angle brackets would break out of the block.
+  for ( char c : s )
+    if ( c == '{' || c == '}' || c == ';' || c == '\n' || c == '\r'
+      || c == '<' )
+      return false;
+  return true;
+}
+
+static void add_ida_override(
+    std::map<std::string, std::map<std::string, std::string>> *out,
+    const std::string &selector,
+    const std::string &prop,
+    const std::string &value)
+{
+  if ( !is_safe_css_selector(selector) || !is_safe_css_prop(prop)
+    || !is_safe_css_value(value) )
+    return;
+  (*out)[selector][prop] = value;
+}
+
+// Accepts both shapes:
+//   [{ "selector": ..., "property": ..., "value": ... }, ...]  (catalog)
+//   { "<selector>": { "<property>": "<value>" }, ... }         (hand-written)
+static void parse_ida_overrides(
+    const nlohmann::json &node,
+    std::map<std::string, std::map<std::string, std::string>> *out)
+{
+  if ( node.is_array() )
+  {
+    for ( const auto &e : node )
+    {
+      if ( !e.is_object() )
+        continue;
+      const auto s = e.find("selector");
+      const auto p = e.find("property");
+      const auto v = e.find("value");
+      if ( s == e.end() || p == e.end() || v == e.end()
+        || !s->is_string() || !p->is_string() || !v->is_string() )
+        continue;
+      add_ida_override(out, s->get<std::string>(), p->get<std::string>(),
+                       v->get<std::string>());
+    }
+    return;
+  }
+  if ( !node.is_object() )
+    return;
+  for ( const auto &sel : node.items() )
+  {
+    if ( !sel.value().is_object() )
+      continue;
+    for ( const auto &pv : sel.value().items() )
+    {
+      if ( !pv.value().is_string() )
+        continue;
+      add_ida_override(out, sel.key(), pv.key(), pv.value().get<std::string>());
+    }
+  }
+}
+
+//----------------------------------------------------------------------------
 static bool load_definition_from_json_internal(const nlohmann::json &j,
                                                DokiThemeDefinition *out,
                                                std::string *err)
@@ -147,6 +239,9 @@ static bool load_definition_from_json_internal(const nlohmann::json &j,
 
     if ( j.contains("background") )
       parse_background(j["background"], &def.background);
+
+    if ( j.contains("idaOverrides") )
+      parse_ida_overrides(j["idaOverrides"], &def.ida_overrides);
 
     // Base palette, then editor-scheme overrides on top.
     if ( j.contains("colors") )

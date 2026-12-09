@@ -62,6 +62,18 @@ struct IdaPalette
   Rgba lst_register;  // registers
   Rgba lst_info;      // infoForeground -- imports, segments, collapsed (Phase 2)
   Rgba lst_unused;    // unusedColor -- unnamed/dummy bytes (Phase 2)
+  // Decompiler punctuation split (ctext.cpp): brackets and separators stay
+  // on COLOR_SYMBOL, operators are re-tagged to COLOR_ALTOP.
+  Rgba lst_punctuation; // (){}[];,
+  Rgba lst_operator;    // = + - * / % & | ^ ! ~ < >
+  // Per-theme refinements of roles the generic model collapses onto one
+  // color. Each falls back to the role it was derived from, so themes that
+  // do not declare the matching definition key are unaffected.
+  Rgba lst_instruction;  // mnemonics             (instructionColor  -> lst_keyword)
+  Rgba lst_function;     // function / lib names  (functionNameColor -> lst_name)
+  Rgba lst_preprocessor; // #include, macros      (preprocessorColor -> lst_keyword)
+  Rgba lst_keyword2;     // Hex-Rays keyword2     (keyword2Color     -> editor_accent)
+  Rgba lst_keyword3;     // Hex-Rays keyword3     (keyword3Color     -> lst_number)
   Rgba addr_expr;
   Rgba patched_bytes;
   Rgba unsaved_changes;

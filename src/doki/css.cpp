@@ -97,7 +97,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // Bump this marker whenever the generated CSS changes in a way that
   // installed themes must pick up. plugin.cpp compares it against
   // kCssMigrationMarker to regenerate stale theme.css files in place.
-  o << "/* doki-css-revision: 2 */\n";
+  o << "/* " << kCssRevisionMarker << " */\n";
   o << "/* doki-def-fingerprint: " << definition_fingerprint(def) << " */\n";
   o << "@importtheme \"" << base << "\";\n\n";
 
@@ -117,6 +117,13 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "@def doki_unused       " << to_css_hex(pal.lst_unused)        << ";\n";
   o << "@def doki_eaccent      " << to_css_hex(pal.editor_accent)     << ";\n";
   o << "@def doki_lineno       " << to_css_hex(pal.line_number)       << ";\n";
+  o << "@def doki_punctuation  " << to_css_hex(pal.lst_punctuation)   << ";\n";
+  o << "@def doki_operator     " << to_css_hex(pal.lst_operator)      << ";\n";
+  o << "@def doki_instruction  " << to_css_hex(pal.lst_instruction)   << ";\n";
+  o << "@def doki_function     " << to_css_hex(pal.lst_function)      << ";\n";
+  o << "@def doki_preprocessor " << to_css_hex(pal.lst_preprocessor)  << ";\n";
+  o << "@def doki_keyword2     " << to_css_hex(pal.lst_keyword2)      << ";\n";
+  o << "@def doki_keyword3     " << to_css_hex(pal.lst_keyword3)      << ";\n";
   o << "@def doki_sel_bg_alpha " << to_css_rgba(pal.selection_bg_alpha) << ";\n";
   o << "@def doki_selection_bg " << to_css_hex(pal.selection_bg)       << ";\n";
   o << "@def doki_search_bg    " << to_css_hex(pal.search_bg)         << ";\n";
@@ -257,10 +264,10 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
 
   // ── foreground: text & mnemonics ──
   o << "    qproperty-line-fg-default            : ${doki_fg};\n";
-  o << "    qproperty-line-fg-insn               : ${doki_keyword};\n";
+  o << "    qproperty-line-fg-insn               : ${doki_instruction};\n";
   o << "    qproperty-line-fg-keyword            : ${doki_register};\n";
   o << "    qproperty-line-fg-asm-directive      : ${doki_keyword};\n";
-  o << "    qproperty-line-fg-macro              : ${doki_keyword};\n";
+  o << "    qproperty-line-fg-macro              : ${doki_preprocessor};\n";
 
   // ── foreground: registers & literals ──
   o << "    qproperty-line-fg-register-name      : ${doki_register};\n";
@@ -283,7 +290,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "    qproperty-line-fg-dummy-data-name    : ${doki_name};\n";
   o << "    qproperty-line-fg-code-name          : ${doki_name};\n";
   o << "    qproperty-line-fg-dummy-code-name    : ${doki_name};\n";
-  o << "    qproperty-line-fg-demangled-name     : ${doki_name};\n";
+  o << "    qproperty-line-fg-demangled-name     : ${doki_function};\n";
   o << "    qproperty-line-fg-libfunc            : ${doki_number};\n";
   o << "    qproperty-line-fg-locvar             : ${doki_name};\n";
 
@@ -308,7 +315,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "    qproperty-line-fg-addr-expr          : ${doki_addr_expr};\n";
   o << "    qproperty-line-fg-patched-bytes      : ${doki_patched};\n";
   o << "    qproperty-line-fg-unsaved-changes    : ${doki_unsaved};\n";
-  o << "    qproperty-line-fg-punctuation        : ${doki_lineno};\n";
+  o << "    qproperty-line-fg-punctuation        : ${doki_punctuation};\n";
   o << "    qproperty-line-fg-alt-opnd           : ${doki_fg};\n";
   o << "    qproperty-line-fg-void-opnd          : ${doki_error};\n";
   o << "    qproperty-line-fg-error              : ${doki_error};\n";
@@ -491,16 +498,21 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // the fields exposed by text_area_t.
   o << "text_area_t\n{\n";
   o << "    qproperty-keyword1-fg     : ${doki_keyword};\n";
-  o << "    qproperty-keyword2-fg     : ${doki_eaccent};\n";
-  o << "    qproperty-keyword3-fg     : ${doki_number};\n";
+  o << "    qproperty-keyword2-fg     : ${doki_keyword2};\n";
+  o << "    qproperty-keyword3-fg     : ${doki_keyword3};\n";
   o << "    qproperty-string-fg       : ${doki_string};\n";
   o << "    qproperty-comment-fg      : ${doki_comment};\n";
-  o << "    qproperty-preprocessor-fg : ${doki_keyword};\n";
+  o << "    qproperty-preprocessor-fg : ${doki_preprocessor};\n";
   o << "    qproperty-number-fg       : ${doki_number};\n";
   o << "    qproperty-user1-fg        : ${doki_info};\n";
   o << "    qproperty-user2-fg        : ${doki_name};\n";
   o << "    qproperty-user3-fg        : ${doki_register};\n";
   o << "    qproperty-user4-fg        : ${doki_eaccent};\n";
+  // The decompiler renders COLOR_ALTOP through the CustomIDAMemo color table,
+  // so this is what gives the re-tagged operators their own color
+  // (ctext.cpp). The listing keeps its own alt-opnd default above.
+  o << "    qproperty-line-fg-punctuation : ${doki_punctuation};\n";
+  o << "    qproperty-line-fg-alt-opnd    : ${doki_operator};\n";
   o << "    qproperty-keyword1-weight : 1;\n";
   o << "    qproperty-keyword2-weight : 1;\n";
   o << "    qproperty-keyword3-weight : 1;\n";
@@ -531,8 +543,8 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // distinct categories Hex-Rays emits (function names, library funcs,
   // imports, data references, etc.).
   o << "syntax_color_t\n{\n";
-  o << "    qproperty-function-name-color        : ${doki_name};\n";
-  o << "    qproperty-library-function-color     : ${doki_name};\n";
+  o << "    qproperty-function-name-color        : ${doki_function};\n";
+  o << "    qproperty-library-function-color     : ${doki_function};\n";
   o << "    qproperty-imported-function-color    : ${doki_info};\n";
   o << "    qproperty-data-name-color            : ${doki_name};\n";
   o << "    qproperty-regular-data-name-color    : ${doki_name};\n";

@@ -60,6 +60,7 @@ set(DOKI_SOURCES
     src/doki/config.cpp
     src/doki/selftest.cpp
     src/doki/overlay.cpp
+    src/doki/ctext.cpp
     src/doki/assets.cpp
 )
 

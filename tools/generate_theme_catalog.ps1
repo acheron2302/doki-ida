@@ -29,6 +29,7 @@ param(
     [string]$DefinitionsDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "third_party\doki-master-theme\definitions"),
     [string]$OutputPath     = (Join-Path (Split-Path -Parent $PSScriptRoot) "generated\theme_catalog.json"),
     [string]$UpstreamRef    = "",
+    [string]$LocalDefinitionsDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "definitions"),
     [switch]$IncludeTimestamps
 )
 
@@ -90,11 +91,32 @@ function Compare-Theme {
 
 $entries = @()
 $skipped = @()
-$defsRoot = (Resolve-Path -LiteralPath $DefinitionsDir).Path
-$files = Get-ChildItem -LiteralPath $defsRoot -Recurse -File -Filter "*.master.definition.json" | Sort-Object FullName
+$deduped = @()
+$seenIds = @{}
 
-foreach ($f in $files) {
-    $rel = $f.FullName.Substring($defsRoot.Length).TrimStart("\","/")
+# Scan order: upstream snapshot first, then repo-local definitions. A local
+# definition whose id already exists upstream is dropped (upstream wins), so
+# re-running the generator never shadows a pinned theme. Local definitions
+# may omit the stickers block entirely (pure palette themes such as the
+# bundled Monokai Light); artwork they do declare must carry an explicit
+# remotePath, because the derived CDN path is upstream-specific.
+$scan = @()
+$defsRoot = (Resolve-Path -LiteralPath $DefinitionsDir).Path
+foreach ($f in (Get-ChildItem -LiteralPath $defsRoot -Recurse -File -Filter "*.master.definition.json" | Sort-Object FullName)) {
+    $scan += [pscustomobject]@{ File = $f; Root = $defsRoot; Local = $false }
+}
+if ($LocalDefinitionsDir -and (Test-Path -LiteralPath $LocalDefinitionsDir)) {
+    $localRoot = (Resolve-Path -LiteralPath $LocalDefinitionsDir).Path
+    foreach ($f in (Get-ChildItem -LiteralPath $localRoot -Recurse -File -Filter "*.master.definition.json" | Sort-Object FullName)) {
+        $scan += [pscustomobject]@{ File = $f; Root = $localRoot; Local = $true }
+    }
+}
+
+foreach ($item in $scan) {
+    $f       = $item.File
+    $root    = $item.Root
+    $isLocal = $item.Local
+    $rel = $f.FullName.Substring($root.Length).TrimStart("\","/")
 
     $raw = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction Stop
     $j = $null
@@ -118,6 +140,14 @@ foreach ($f in $files) {
     if (-not $id)    { $skipped += [pscustomobject]@{ path=$rel; reason="missing id" }; continue }
     if (-not $name)  { $skipped += [pscustomobject]@{ path=$rel; reason="missing name" }; continue }
 
+    # Upstream wins on an id collision; scan order guarantees upstream is
+    # seen first, so this only ever drops repo-local duplicates.
+    if ($seenIds.ContainsKey($id)) {
+        $deduped += [pscustomobject]@{ path = $rel; id = $id }
+        continue
+    }
+    $seenIds[$id] = $true
+
     # stickers.default is required (every upstream entry has it; we
     # still validate rather than assume).
     $stickerName  = $null
@@ -136,10 +166,37 @@ foreach ($f in $files) {
             $secondaryObj = $st.secondary
         }
     }
-    if (-not $stickerName) {
+    # Local artwork must carry an explicit remotePath; the derived CDN path
+    # only exists for upstream definitions. A local definition may also ship
+    # without artwork at all (pure palette theme).
+    $stickerRemote = $null
+    $bgRemote      = $null
+    $bgName        = $null
+    if ($isLocal) {
+        if ($stickerName -and $j.stickers.default.PSObject.Properties.Match('remotePath').Count) {
+            $stickerRemote = [string]$j.stickers.default.remotePath
+        }
+        if ($j.PSObject.Properties.Match('background').Count -and $j.background) {
+            if ($j.background.PSObject.Properties.Match('remotePath').Count) {
+                $bgRemote = [string]$j.background.remotePath
+            }
+            if ($j.background.PSObject.Properties.Match('name').Count) {
+                $bgName = [string]$j.background.name
+            }
+        }
+        if ($stickerName -and -not $stickerRemote) {
+            Write-Warning "  local '$rel': stickers.default.name without remotePath; emitting without sticker"
+            $stickerName = $null
+        }
+    }
+    if (-not $stickerName -and -not $isLocal) {
         $skipped += [pscustomobject]@{ path=$rel; reason="missing stickers.default.name" }
         continue
     }
+    $hasSticker = [bool]$stickerName
+    $hasBg      = [bool]$bgRemote -or $hasSticker
+    if (-not $bgName) { $bgName = $stickerName }
+    if (-not $bgName) { $bgName = "background.png" }
 
     # baseBackground is the only color the runtime strictly needs (see
     # load_definition in src/doki/theme.cpp). Surface other colors for
@@ -184,10 +241,42 @@ foreach ($f in $files) {
         $overridesObj = [pscustomobject]@{ editorScheme = [pscustomobject]@{ colors = [pscustomobject]$ostable } }
     }
 
-    $stickerPath = Get-StickerPath -RelJsonPath $rel -StickerName $stickerName
-    $wallpaperPath = "backgrounds/wallpapers/transparent/$stickerName"
+    # Raw CSS overrides. The definition may use either shape:
+    #   [{selector, property, value}, ...]           (preferred: arbitrary
+    #   { "<selector>": { "<prop>": "<value>" } }     selectors as data)
+    # The catalog always emits the array shape, because Windows PowerShell's
+    # ConvertFrom-Json cannot build members whose name is a CSS selector.
+    $idaOverridesObj = $null
+    if ($j.PSObject.Properties.Match('idaOverrides').Count -and $j.idaOverrides) {
+        $list = @()
+        $raw = $j.idaOverrides
+        if ($raw -is [System.Collections.IEnumerable] -and -not ($raw -is [string])) {
+            foreach ($e in $raw) {
+                if (-not $e) { continue }
+                if ($e.PSObject.Properties.Match('selector').Count) {
+                    $sel  = [string]$e.selector
+                    $prop = [string]$e.property
+                    $val  = [string]$e.value
+                    if ($sel -and $prop -and $val) {
+                        $list += [pscustomobject]([ordered]@{ selector = $sel; property = $prop; value = $val })
+                    }
+                }
+            }
+        } else {
+            foreach ($sel in ($raw.PSObject.Properties | Sort-Object Name)) {
+                if (-not $sel.Value) { continue }
+                foreach ($p in ($sel.Value.PSObject.Properties | Sort-Object Name)) {
+                    if ($p.Value -is [string]) {
+                        $list += [pscustomobject]([ordered]@{ selector = [string]$sel.Name; property = $p.Name; value = [string]$p.Value })
+                    }
+                }
+            }
+        }
+        if ($list.Count -gt 0) { $idaOverridesObj = $list }
+    }
 
-    # Stickers object: default + optional secondary.
+    # Stickers object: default + optional secondary. Emitted only when the
+    # theme actually carries artwork (see the local-artwork rules above).
     # NOTE: the IDA overlay pins the sticker to the bottom-right corner of the
     # active view regardless of what the upstream definition says (the
     # upstream JSON still carries per-character anchors from its CSS-only
@@ -195,41 +284,59 @@ foreach ($f in $files) {
     # anchor to "bottom" so the catalog is self-consistent with that policy;
     # the runtime also enforces it as a safety net (see kOverlayStickerAnchor
     # in src/doki/apply.cpp).
-    $stickerTbl = [ordered]@{}
-    $defaultTbl = [ordered]@{
-        name        = $stickerName
-        anchor      = "bottom"
-        remotePath  = $stickerPath
-    }
-    if ($null -ne $stickerOpa) { $defaultTbl["opacity"] = $stickerOpa }
-    $stickerTbl["default"] = [pscustomobject]$defaultTbl
-
-    if ($secondaryObj) {
-        $secName = $null
-        $secAnch = $null
-        $secOpa  = $null
-        if ($secondaryObj.PSObject.Properties.Match('name').Count)    { $secName = [string]$secondaryObj.name }
-        if ($secondaryObj.PSObject.Properties.Match('anchor').Count)  { $secAnch = [string]$secondaryObj.anchor }
-        if ($secondaryObj.PSObject.Properties.Match('opacity').Count) { $secOpa  = $secondaryObj.opacity }
-        if ($secName) {
-            $secStickerPath = Get-StickerPath -RelJsonPath $rel -StickerName $secName
-            $secTbl = [ordered]@{
-                name        = $secName
-                anchor      = "bottom"
-                remotePath  = $secStickerPath
-            }
-            if ($null -ne $secOpa) { $secTbl["opacity"] = $secOpa }
-            $stickerTbl["secondary"] = [pscustomobject]$secTbl
+    $stickersObj = $null
+    $bgObj       = $null
+    if ($hasSticker) {
+        if (-not $stickerRemote) { $stickerRemote = Get-StickerPath -RelJsonPath $rel -StickerName $stickerName }
+        $stickerTbl = [ordered]@{}
+        $defaultTbl = [ordered]@{
+            name        = $stickerName
+            anchor      = "bottom"
+            remotePath  = $stickerRemote
         }
+        if ($null -ne $stickerOpa) { $defaultTbl["opacity"] = $stickerOpa }
+        $stickerTbl["default"] = [pscustomobject]$defaultTbl
+
+        if ($secondaryObj) {
+            $secName = $null
+            $secAnch = $null
+            $secOpa  = $null
+            if ($secondaryObj.PSObject.Properties.Match('name').Count)    { $secName = [string]$secondaryObj.name }
+            if ($secondaryObj.PSObject.Properties.Match('anchor').Count)  { $secAnch = [string]$secondaryObj.anchor }
+            if ($secondaryObj.PSObject.Properties.Match('opacity').Count) { $secOpa  = $secondaryObj.opacity }
+            if ($secName) {
+                $secRemote = $null
+                if ($isLocal) {
+                    if ($secondaryObj.PSObject.Properties.Match('remotePath').Count) {
+                        $secRemote = [string]$secondaryObj.remotePath
+                    }
+                } else {
+                    $secRemote = Get-StickerPath -RelJsonPath $rel -StickerName $secName
+                }
+                if ($secRemote) {
+                    $secTbl = [ordered]@{
+                        name        = $secName
+                        anchor      = "bottom"
+                        remotePath  = $secRemote
+                    }
+                    if ($null -ne $secOpa) { $secTbl["opacity"] = $secOpa }
+                    $stickerTbl["secondary"] = [pscustomobject]$secTbl
+                }
+            }
+        }
+        $stickersObj = [pscustomobject]$stickerTbl
     }
 
-    $bgTbl = [ordered]@{
-        name        = $stickerName
-        anchor      = "center"
-        remotePath  = $wallpaperPath
+    if ($hasBg) {
+        if (-not $bgRemote) { $bgRemote = "backgrounds/wallpapers/transparent/$stickerName" }
+        $bgObj = [pscustomobject]([ordered]@{
+            name        = $bgName
+            anchor      = "center"
+            remotePath  = $bgRemote
+        })
     }
 
-    $entry = [pscustomobject]([ordered]@{
+    $entryTbl = [ordered]@{
         id           = $id
         characterId  = $cid
         name         = $name
@@ -240,11 +347,12 @@ foreach ($f in $files) {
         product      = $prod
         colors       = $colorsObj
         overrides    = $overridesObj
-        stickers     = [pscustomobject]$stickerTbl
-        background   = [pscustomobject]$bgTbl
-        sourcePath   = "definitions/$($rel -replace '\\','/')"
-    })
-    $entries += ,$entry
+    }
+    if ($stickersObj) { $entryTbl["stickers"]   = $stickersObj }
+    if ($bgObj)       { $entryTbl["background"] = $bgObj }
+    if ($idaOverridesObj) { $entryTbl["idaOverrides"] = $idaOverridesObj }
+    $entryTbl["sourcePath"] = "definitions/$($rel -replace '\\','/')"
+    $entries += ,([pscustomobject]$entryTbl)
 }
 
 # Sort deterministically.
@@ -280,6 +388,10 @@ Set-Content -LiteralPath $OutputPath -Value $json -Encoding utf8
 Write-Output "catalog -> $OutputPath"
 Write-Output ("  themes : {0}" -f $sorted.Count)
 Write-Output ("  skipped: {0}" -f $skipped.Count)
+Write-Output ("  deduped: {0}" -f $deduped.Count)
+foreach ($d in $deduped) {
+    Write-Output ("  local '{0}' dropped: id {1} already in catalog" -f $d.path, $d.id)
+}
 foreach ($s in $skipped) {
     Write-Warning ("  skip '{0}': {1}" -f $s.path, $s.reason)
 }

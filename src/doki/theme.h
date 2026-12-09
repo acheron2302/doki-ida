@@ -79,6 +79,12 @@ struct DokiThemeDefinition
 
   DokiBackground background; // optional full-listing wallpaper (top-level "background")
 
+  // Raw CSS overrides: selector -> property -> value. The CSS generator emits
+  // them verbatim as trailing blocks, so a definition can pin any IDA
+  // qproperty / Qt rule that the role model does not model (e.g. a port of an
+  // external theme.css). Empty for every catalog theme.
+  std::map<std::string, std::map<std::string, std::string>> ida_overrides;
+
   // Effective palette: base "colors" with "overrides.editorScheme.colors"
   // merged on top (the editor override wins, since IDA's listing *is* the
   // editor surface). Values are normalized lowercase "#rrggbb" / "#rrggbbaa".

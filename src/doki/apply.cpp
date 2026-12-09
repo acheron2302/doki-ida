@@ -2,6 +2,7 @@
 // Doki Theme - runtime theme application implementation.
 //----------------------------------------------------------------------------
 #include "doki/apply.h"
+#include "doki/ctext.h"
 #include "doki/installer.h"
 #include "doki/log.h"
 #include "doki/overlay.h"
@@ -199,6 +200,15 @@ void ThemeApplier::ensure_overlay_manager()
   m_overlay = std::make_unique<DokiOverlayManager>();
 }
 
+void ThemeApplier::ensure_pseudocode_split()
+{
+  if ( m_pseudo_split )
+    return;
+  // No-ops while the decompiler plugin is absent; the split retries the
+  // decompiler hook from its own HT_UI listener.
+  m_pseudo_split = std::make_unique<PseudocodeOperatorSplit>();
+}
+
 bool ThemeApplier::apply(const DokiThemeDefinition &def, bool activate,
                          bool with_sticker, bool with_wallpaper,
                          bool live_nav_colorizer)
@@ -216,6 +226,7 @@ bool ThemeApplier::apply(const DokiThemeDefinition &def, bool activate,
 
   update_colorizer_state(live_nav_colorizer);
   refresh_idaview_anyway();
+  ensure_pseudocode_split();
 
   // Drive the Qt overlay from the same install result. The overlay is the
   // only sticker renderer in the Qt build; CSS no longer paints it.
@@ -263,6 +274,7 @@ void ThemeApplier::apply_live_only(const DokiThemeDefinition &def,
 
   update_colorizer_state(live_nav_colorizer);
   refresh_idaview_anyway();
+  ensure_pseudocode_split();
 
   // The sticker overlay reads from the already-installed theme folder,
   // so no network fetch is involved here.
@@ -294,6 +306,12 @@ void ThemeApplier::shutdown()
   {
     m_overlay->shutdown();
     m_overlay.reset();
+  }
+
+  if ( m_pseudo_split )
+  {
+    m_pseudo_split->shutdown();
+    m_pseudo_split.reset();
   }
 
   restore_colorizer();

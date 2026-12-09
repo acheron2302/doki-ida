@@ -141,11 +141,24 @@ IdaPalette map_theme(const DokiThemeDefinition &def)
   p.lst_name     = readable(p.lst_name, p.lst_bg, def.dark, 3.0);
   p.lst_register = readable(p.lst_register, p.lst_bg, def.dark, 3.0);
   p.lst_info     = readable(p.lst_info, p.lst_bg, def.dark, 3.0);
+  // Decompiler punctuation split (see ctext.cpp): brackets and separators
+  // keep the muted gutter tone they always had, operators take the editor
+  // accent so they read as a class of their own. A definition may pin both
+  // with punctuationColor / operatorColor.
+  p.lst_punctuation = readable(pick(def, {"punctuationColor"}, p.line_number), p.lst_bg, def.dark, 3.0);
+  p.lst_operator    = readable(pick(def, {"operatorColor"}, p.editor_accent), p.lst_bg, def.dark, 3.0);
+  // Refinements for surfaces that would otherwise share one color. Absent
+  // keys keep the previous derivation (see palette.h).
+  p.lst_instruction  = readable(pick(def, {"instructionColor"},  p.lst_keyword),  p.lst_bg, def.dark, 3.0);
+  p.lst_function     = readable(pick(def, {"functionNameColor"}, p.lst_name),     p.lst_bg, def.dark, 3.0);
+  p.lst_preprocessor = readable(pick(def, {"preprocessorColor"}, p.lst_keyword),  p.lst_bg, def.dark, 3.0);
+  p.lst_keyword2     = readable(pick(def, {"keyword2Color"},     p.editor_accent), p.lst_bg, def.dark, 3.0);
+  p.lst_keyword3     = readable(pick(def, {"keyword3Color"},     p.lst_number),   p.lst_bg, def.dark, 3.0);
   p.lst_unused   = readable(p.lst_unused, p.lst_bg, def.dark, 2.4);
   p.addr_expr      = readable(pick(def, {"classNameColor", "keyColor"}, p.lst_register), p.lst_bg, def.dark, 3.0);
   p.patched_bytes  = readable(pick(def, {"diff.modified", "warningColor", "constantColor"}, p.warning), p.lst_bg, def.dark, 3.0);
   p.unsaved_changes= readable(pick(def, {"diff.inserted", "successColor", "stringColor"}, p.success), p.lst_bg, def.dark, 3.0);
-  p.pfx_func = p.lst_name; p.pfx_insn = p.lst_keyword; p.pfx_data = p.lst_string;
+  p.pfx_func = p.lst_name; p.pfx_insn = p.lst_instruction; p.pfx_data = p.lst_string;
   p.pfx_extern = p.lst_register; p.pfx_unexplored = p.lst_unused; p.pfx_libfunc = p.lst_info;
   p.pfx_hidden = p.lst_comment; p.pfx_lumina = p.success;
   p.pfx_current_line = with_alpha(p.editor_accent, 120);
@@ -209,7 +222,7 @@ IdaPalette map_theme(const DokiThemeDefinition &def)
   p.nav_start     = pick(def, {"startColor"}, def_nav);
   p.nav_stop      = pick(def, {"stopColor"},  def_nav);
   p.nav_highlight = pick(def, {"highlightColor"}, def_nav_hi);
-  p.nav_function = p.lst_name; p.nav_lib_function = p.lst_info; p.nav_code = p.lst_keyword;
+  p.nav_function = p.lst_name; p.nav_lib_function = p.lst_info; p.nav_code = p.lst_instruction;
   p.nav_data = p.lst_string; p.nav_undefined = p.lst_unused; p.nav_extern = p.lst_register;
   p.nav_lumina_function = p.success;
   p.nav_hl_function = blend(p.nav_function, p.nav_highlight, 0.45);

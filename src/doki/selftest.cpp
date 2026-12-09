@@ -12,28 +12,6 @@
 // Our own doki/log.h pulls pro.h in, so json is included first.
 #include <nlohmann/json.hpp>
 
-    // 4. Sticker remote path is well-formed and unique-per-theme.
-    CHECK(t.sticker.valid(),            "%s: sticker declared\n", t.displayName.c_str());
-    CHECK(!t.sticker.remote_path.empty(),
-          "%s: sticker remote_path populated ('%s')\n",
-          t.displayName.c_str(), t.sticker.remote_path.c_str());
-    CHECK(t.sticker.remote_path.rfind("stickers/vscode/", 0) == 0,
-          "%s: sticker remote_path starts with stickers/vscode/ ('%s')\n",
-          t.displayName.c_str(), t.sticker.remote_path.c_str());
-    bool stk_new = seen_sticker_paths.insert(t.sticker.remote_path).second;
-    CHECK(stk_new, "sticker remote_path '%s' is unique\n",
-          t.sticker.remote_path.c_str());
-    CHECK(t.background.valid(),         "%s: background declared\n", t.displayName.c_str());
-    CHECK(!t.background.remote_path.empty(),
-          "%s: background remote_path populated ('%s')\n",
-          t.displayName.c_str(), t.background.remote_path.c_str());
-    CHECK(t.background.remote_path.rfind("backgrounds/wallpapers/transparent/", 0) == 0,
-          "%s: background remote_path uses transparent variant ('%s')\n",
-          t.displayName.c_str(), t.background.remote_path.c_str());
-    bool wall_new = seen_wallpaper_paths.insert(t.background.remote_path).second;
-    CHECK(wall_new, "background remote_path '%s' is unique\n",
-          t.background.remote_path.c_str());
-           && css.find("doki-css-revision: 2") != std::string::npos
 #if DOKI_HAS_EMBEDDED_CATALOG
 // Same runtime source of truth as plugin.cpp. Without this the self-test
 // looks only at $IDAUSR/doki-theme/theme_catalog.json, which is no longer

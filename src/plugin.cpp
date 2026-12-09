@@ -35,6 +35,7 @@
 #include "doki/apply.h"
 #include "doki/ui.h"
 #include "doki/config.h"
+#include "doki/css.h"
 
 #include <ida.hpp>
 #include <idp.hpp>
@@ -58,7 +59,7 @@ namespace doki
   // generated stylesheet changes in a way existing installations must pick
   // up (qproperty renames, dark-mode selector fixes, etc.). Plugin init
   // uses it to detect a stale CSS file and regenerate it in place.
-  static constexpr const char *kCssMigrationMarker = "doki-css-revision: 2";
+  static constexpr const char *kCssMigrationMarker = doki::kCssRevisionMarker;
 
   // Returns true when the installed theme.css for `def` is missing, lacks
   // the current revision marker, or references a wallpaper PNG that is no

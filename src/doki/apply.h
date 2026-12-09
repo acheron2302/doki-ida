@@ -27,6 +27,7 @@ namespace doki
 
 // Forward declaration to keep Qt out of this header.
 class DokiOverlayManager;
+class PseudocodeOperatorSplit;
 
 class ThemeApplier
 {
@@ -83,6 +84,7 @@ private:
   // so the three entry points share one decision tree and one log message.
   void update_colorizer_state(bool enabled);
   void ensure_overlay_manager();
+  void ensure_pseudocode_split();
 
   IdaPalette m_palette;
   bool m_has_palette = false;
@@ -97,6 +99,10 @@ private:
 
   // Lazily created on first apply() in a GUI build; destroyed in shutdown().
   std::unique_ptr<DokiOverlayManager> m_overlay;
+
+  // Re-tags decompiler operators so they can be themed apart from the
+  // bracket punctuation. Created on first apply, torn down in shutdown().
+  std::unique_ptr<PseudocodeOperatorSplit> m_pseudo_split;
 };
 
 } // namespace doki
