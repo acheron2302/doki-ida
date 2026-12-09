@@ -16,6 +16,20 @@
 namespace doki
 {
 
+// Marker written into every generated theme.css. Bump it whenever the
+// generated stylesheet changes in a way installed themes must pick up
+// (qproperty renames, new selector blocks, ...). plugin.cpp compares it
+// against the installed file to regenerate stale themes in place, and the
+// self-test asserts the generated CSS carries it -- so it lives here as the
+// single source of truth.
+inline constexpr const char *kCssRevisionMarker = "doki-css-revision: 6";
+
+// Stable fingerprint of the definition a stylesheet was generated from.
+// plugin.cpp compares it against the installed file as well, so definitions
+// that change inside a new plugin build (new colors, new idaOverrides)
+// refresh the installed CSS instead of being silently ignored.
+std::string definition_fingerprint(const DokiThemeDefinition &def);
+
 struct CssOptions
 {
   // Optional full-listing wallpaper, painted on CustomIDAMemo. When set, the

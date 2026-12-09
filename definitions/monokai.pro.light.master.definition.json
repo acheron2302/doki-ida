@@ -1,0 +1,1491 @@
+{
+  "id": "f47572d8-1893-430b-84f2-4e0a01389ed2",
+  "name": "Monokai Pro Light",
+  "displayName": "Monokai Pro Light",
+  "group": "Monokai Pro",
+  "author": "Monokai",
+  "product": "community",
+  "dark": false,
+  "colors": {
+    "textEditorBackground": "#faf4f2",
+    "foregroundColor": "#29242a",
+    "lineNumberColor": "#bfb9ba",
+    "caretRow": "#f0eae9",
+    "selectionBackground": "#e1dbda",
+    "selectionBackgroundTransparent": "#e1dbda66",
+    "selectionForeground": "#29242a",
+    "codeBlock": "#fefaf9",
+    "baseBackground": "#e0dad9",
+    "secondaryBackground": "#ede7e5",
+    "headerColor": "#ede7e5",
+    "borderColor": "#d2cccc",
+    "buttonColor": "#ede7e5",
+    "buttonFont": "#29242a",
+    "completionWindowBackground": "#ede7e5",
+    "infoForeground": "#a59fa0",
+    "disabledColor": "#a59fa0",
+    "accentColor": "#e14775",
+    "errorColor": "#e14775",
+    "keyColor": "#706b6e",
+    "contrastColor": "#faf4f2",
+    "accentContrastColor": "#faf4f2",
+    "accentColorTransparent": "#e147755a",
+    "accentColorLessTransparent": "#e147759a",
+    "accentColorMoreTransparent": "#e147752a",
+    "comments": "#a59fa0",
+    "keywordColor": "#e14775",
+    "keyword2Color": "#1c8ca8",
+    "keyword3Color": "#269d69",
+    "instructionColor": "#269d69",
+    "functionNameColor": "#269d69",
+    "classNameColor": "#1c8ca8",
+    "constantColor": "#7058be",
+    "stringColor": "#cc7a0a",
+    "preprocessorColor": "#1c8ca8",
+    "operatorColor": "#e14775",
+    "punctuationColor": "#918c8e",
+    "successColor": "#269d69",
+    "startColor": "#269d69",
+    "warningColor": "#e16032",
+    "stopColor": "#e14775",
+    "unusedColor": "#a59fa0",
+    "highlightColor": "#a59fa0",
+    "identifierHighlight": "#e1477533",
+    "searchBackground": "#e14775",
+    "searchForeground": "#faf4f2",
+    "popupMask": "#29242a26",
+    "breakpointActiveColor": "#e147754d",
+    "breakpointColor": "#e5ddea4d",
+    "diff.inserted": "#269d69",
+    "diff.deleted": "#e14775",
+    "diff.modified": "#e16032",
+    "diff.conflict": "#7058be"
+  },
+  "idaOverrides": [
+    {
+      "selector": "DockWidgetTitle, DockAreaDragTitle",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "DockWidgetTitle[active=\"true\"]",
+      "property": "background-color",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "DockAreaDragTitle",
+      "property": "background-color",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "DockWidget > QWidget > QAbstractButton",
+      "property": "background-color",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "DockWidget > QWidget > QAbstractButton",
+      "property": "border-radius",
+      "value": "3px"
+    },
+    {
+      "selector": "chooser_widget_t, standalone_dirtree_widget_t",
+      "property": "qproperty-highlight-bg-default",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "chooser_widget_t, standalone_dirtree_widget_t",
+      "property": "qproperty-highlight-bg-selected",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "chooser_widget_t, standalone_dirtree_widget_t",
+      "property": "qproperty-cut-text-color-default",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "chooser_widget_t, standalone_dirtree_widget_t",
+      "property": "qproperty-cut-text-color-selected",
+      "value": "#706b6e"
+    },
+    {
+      "selector": "log_widget_t",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "log_widget_t",
+      "property": "background-color",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword1-fg",
+      "value": "#e14775"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword2-fg",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword3-fg",
+      "value": "#e16032"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-string-fg",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-comment-fg",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-preprocessor-fg",
+      "value": "#7058be"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user1-fg",
+      "value": "#269d69"
+    },
+    {
+      "selector": "text_area_t QWidget",
+      "property": "background-color",
+      "value": "transparent"
+    },
+    {
+      "selector": "text_area_t text_area_margin_widget_t",
+      "property": "color",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "text_area_t text_area_margin_widget_t",
+      "property": "qproperty-header-color",
+      "value": "#706b6e"
+    },
+    {
+      "selector": "QWidget",
+      "property": "background-color",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "QWidget",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QTextEdit, QPlainTextEdit",
+      "property": "background-color",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "QTextEdit, QPlainTextEdit",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QTextEdit, QPlainTextEdit",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QMenu",
+      "property": "border",
+      "value": "1px solid #bfb9ba"
+    },
+    {
+      "selector": "QMenuBar, QMenuBar::item",
+      "property": "background-color",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "QMenuBar, QMenuBar::item",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QMenu::item:selected",
+      "property": "background-color",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "QMenu::item:disabled",
+      "property": "color",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "QLineEdit",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QLineEdit",
+      "property": "min-height",
+      "value": "20px"
+    },
+    {
+      "selector": "QLineEdit",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QLineEdit:hover",
+      "property": "border",
+      "value": "1px solid #1c8ca8"
+    },
+    {
+      "selector": "QLineEdit:focus",
+      "property": "border",
+      "value": "1px solid #1c8ca8"
+    },
+    {
+      "selector": "QTabBar::tab",
+      "property": "background-color",
+      "value": "qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #e9e5e2, stop: 1 #e2ddd9)"
+    },
+    {
+      "selector": "QTabBar::tab:selected",
+      "property": "background-color",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "QTableView",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QTableView",
+      "property": "background-color",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "background-color",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "border-left",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "border-right",
+      "value": "1px solid #c3bdb8"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "padding",
+      "value": "3px"
+    },
+    {
+      "selector": "QHeaderView:horizontal::section",
+      "property": "min-height",
+      "value": "20px"
+    },
+    {
+      "selector": "QTableCornerButton::section",
+      "property": "background",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "QTableCornerButton::section",
+      "property": "border",
+      "value": "2px outset #f2edeb"
+    },
+    {
+      "selector": "QScrollBar",
+      "property": "background-color",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "QScrollBar",
+      "property": "width",
+      "value": "20px"
+    },
+    {
+      "selector": "QScrollBar",
+      "property": "height",
+      "value": "20px"
+    },
+    {
+      "selector": "QScrollBar",
+      "property": "margin",
+      "value": "0 0 0 0"
+    },
+    {
+      "selector": "QScrollBar::sub-line, QScrollBar::add-line",
+      "property": "width",
+      "value": "0"
+    },
+    {
+      "selector": "QScrollBar::sub-line, QScrollBar::add-line",
+      "property": "height",
+      "value": "0"
+    },
+    {
+      "selector": "QScrollBar::add-page, QScrollBar::sub-page",
+      "property": "background",
+      "value": "none"
+    },
+    {
+      "selector": "QScrollBar::handle:vertical",
+      "property": "min-height",
+      "value": "20px"
+    },
+    {
+      "selector": "QScrollBar::handle:horizontal",
+      "property": "min-width",
+      "value": "20px"
+    },
+    {
+      "selector": "QScrollBar::handle",
+      "property": "background-color",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "QScrollBar::handle",
+      "property": "margin",
+      "value": "3px"
+    },
+    {
+      "selector": "QScrollBar::handle",
+      "property": "border-radius",
+      "value": "7px"
+    },
+    {
+      "selector": "QToolBar",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "border",
+      "value": "1px solid #166c82"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "text-align",
+      "value": "center"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "min-height",
+      "value": "20px"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "min-width",
+      "value": "50px"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "padding",
+      "value": "0 6px 0 6px"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QPushButton:disabled",
+      "property": "color",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "quick_filter_widget_t > QPushButton",
+      "property": "min-width",
+      "value": "20px"
+    },
+    {
+      "selector": "QPushButton:hover, QPushButton:default",
+      "property": "border",
+      "value": "1px solid #1c8ca8"
+    },
+    {
+      "selector": "QPushButton:default",
+      "property": "background-color",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "QPushButton:pressed",
+      "property": "border",
+      "value": "1px solid #35a5cb"
+    },
+    {
+      "selector": "QComboBox",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QComboBox",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QComboBox",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QComboBox > QLineEdit, QComboBox > QLineEdit:hover, QComboBox > QLineEdit:focus",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "QComboBox > QLineEdit, QComboBox > QLineEdit:hover, QComboBox > QLineEdit:focus",
+      "property": "min-height",
+      "value": "default"
+    },
+    {
+      "selector": "QComboBox:hover",
+      "property": "border",
+      "value": "1px solid #1c8ca8"
+    },
+    {
+      "selector": "QComboBox:focus",
+      "property": "border",
+      "value": "1px solid #1c8ca8"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "subcontrol-origin",
+      "value": "padding"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "subcontrol-position",
+      "value": "top right"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "width",
+      "value": "15px"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "border-left-width",
+      "value": "1px"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "border-left-color",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "QComboBox::drop-down",
+      "property": "border-left-style",
+      "value": "solid"
+    },
+    {
+      "selector": "QComboBox QAbstractItemView",
+      "property": "border",
+      "value": "1px solid #bfb9ba"
+    },
+    {
+      "selector": "QComboBox:!editable",
+      "property": "background-color",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "QComboBox:disabled",
+      "property": "color",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "QLabel",
+      "property": "background",
+      "value": "transparent"
+    },
+    {
+      "selector": "QStatusBar QLabel",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "QStatusBar::item",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "QStatusBar::item",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "EditContainer, ChooserContainer, QGroupBox, QListView, QTreeView",
+      "property": "border",
+      "value": "1px solid #d3cdcc"
+    },
+    {
+      "selector": "EditContainer, ChooserContainer, QGroupBox, QListView, QTreeView",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QGroupBox",
+      "property": "margin-top",
+      "value": "5px"
+    },
+    {
+      "selector": "QGroupBox::title",
+      "property": "subcontrol-origin",
+      "value": "margin"
+    },
+    {
+      "selector": "QGroupBox::title",
+      "property": "subcontrol-position",
+      "value": "top center"
+    },
+    {
+      "selector": "QTreeView::item:selected, QListView::item:selected, QTableView::item:selected, QTreeView::branch:selected",
+      "property": "background-color",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "QTreeView::item:selected, QListView::item:selected, QTableView::item:selected, QTreeView::branch:selected",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "border",
+      "value": "1px solid #166c82"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "border-radius",
+      "value": "2px"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "background",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "margin",
+      "value": "0"
+    },
+    {
+      "selector": "QToolTip, QTipLabel",
+      "property": "padding",
+      "value": "0"
+    },
+    {
+      "selector": "QWidget[field_validity=false]",
+      "property": "border-color",
+      "value": "#e14775"
+    },
+    {
+      "selector": "QWidget[field_validity=false]",
+      "property": "border-width",
+      "value": "1.2px"
+    },
+    {
+      "selector": "QWidget[field_validity=false]",
+      "property": "border-style",
+      "value": "inset"
+    },
+    {
+      "selector": "TNavBand > QPushButton, nav_scroll_button_t, RegJumpButton",
+      "property": "min-height",
+      "value": "0"
+    },
+    {
+      "selector": "TNavBand > QPushButton, nav_scroll_button_t, RegJumpButton",
+      "property": "min-width",
+      "value": "0"
+    },
+    {
+      "selector": "TNavBand > QPushButton, nav_scroll_button_t, RegJumpButton",
+      "property": "padding",
+      "value": "0"
+    },
+    {
+      "selector": "TNavBand > QPushButton, nav_scroll_button_t, RegJumpButton",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "CLIWidget > QGroupBox > QPushButton, CLIWidget > QGroupBox > QPushButton:hover, CLIWidget > QGroupBox > QPushButton:focus",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "CLIWidget > QGroupBox",
+      "property": "margin-top",
+      "value": "0"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "border",
+      "value": "none"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-default",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-regular-comment",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-repeatable-comment",
+      "value": "#706b6e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-automatic-comment",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-insn",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-dummy-data-name",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-regular-data-name",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-demangled-name",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-punctuation",
+      "value": "#706b6e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-charlit-in-insn",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-strlit-in-insn",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-numlit-in-insn",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-void-opnd",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-code-xref",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-data-xref",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-code-xref-to-tail",
+      "value": "#1e7d54"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-data-xref-to-tail",
+      "value": "#ce5821"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-error",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-line-prefix",
+      "value": "#bfb9ba"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-opcode-byte",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-extra-line",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-alt-opnd",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-hidden",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-libfunc",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-locvar",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-dummy-code-name",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-asm-directive",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-macro",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-strlit-in-data",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-charlit-in-data",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-numlit-in-data",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-keyword",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-register-name",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-import-name",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-segment-name",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-dummy-unknown-name",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-code-name",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-unknown-name",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-collapsed-line",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-default",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-selected",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-caret",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-libfunc",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-func",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-insn",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-data",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-unexplored",
+      "value": "#bfb9ba"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-extern",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-current-line",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-current-item",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-pfx-lumina",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-bg-top",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-bg-bottom",
+      "value": "#f1fdf0"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-title-normal",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-title-selected",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-title-current",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-frame-group",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-shadow",
+      "value": "rgba(41, 36, 42, 0.2)"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-high1",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-high2",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-foreign",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-edge-normal",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-edge-yes",
+      "value": "#269d69"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-edge-no",
+      "value": "#e14775"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-edge-high",
+      "value": "#7058be"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-edge-selected",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-graph-node-frame-selected",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-patched-bytes",
+      "value": "#e16032"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-fg-unsaved-changes",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-highlight",
+      "value": "rgba(204, 122, 10, 0.20)"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-bpt-enabled",
+      "value": "rgba(225, 71, 117, 0.3)"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-bpt-disabled",
+      "value": "rgba(204, 122, 10, 0.3)"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-line-bg-bpt-unavailable",
+      "value": "rgba(225, 96, 50, 0.3)"
+    },
+    {
+      "selector": "CustomIDAMemo",
+      "property": "qproperty-bookmark-star-outline",
+      "value": "#29242a"
+    },
+    {
+      "selector": "CustomIDAMemo[debugging=\"true\"]",
+      "property": "qproperty-line-bg-default",
+      "value": "#f2edeb"
+    },
+    {
+      "selector": "CustomIDAMemo[hints=\"true\"]",
+      "property": "qproperty-line-bg-default",
+      "value": "#e9e5e2"
+    },
+    {
+      "selector": "TCpuRegs",
+      "property": "background-color",
+      "value": "#faf4f2"
+    },
+    {
+      "selector": "TCpuRegs",
+      "property": "qproperty-register-defined",
+      "value": "#29242a"
+    },
+    {
+      "selector": "TCpuRegs",
+      "property": "qproperty-register-changed",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "TCpuRegs",
+      "property": "qproperty-register-edited",
+      "value": "#e16032"
+    },
+    {
+      "selector": "TCpuRegs",
+      "property": "qproperty-register-unavailable",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "TCpuRegs ui_label_t",
+      "property": "color",
+      "value": "#706b6e"
+    },
+    {
+      "selector": "TextArrows",
+      "property": "qproperty-jump-in-function",
+      "value": "#269d69"
+    },
+    {
+      "selector": "TextArrows",
+      "property": "qproperty-jump-external-to-function",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "TextArrows",
+      "property": "qproperty-jump-under-cursor",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "TextArrows",
+      "property": "qproperty-jump-target",
+      "value": "#269d69"
+    },
+    {
+      "selector": "TextArrows",
+      "property": "qproperty-register-target",
+      "value": "#e16032"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-lib-function",
+      "value": "#269d69"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-function",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-code",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-data",
+      "value": "#e16032"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-undefined",
+      "value": "#918c8e"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-extern",
+      "value": "#7058be"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-lumina-function",
+      "value": "#269d69"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-lib-function",
+      "value": "#2ebc7e"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-function",
+      "value": "#de9022"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-code",
+      "value": "#22acce"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-data",
+      "value": "#f37943"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-undefined",
+      "value": "#a59fa0"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-extern",
+      "value": "#886be7"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-lumina-function",
+      "value": "#2ebc7e"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-hl-outline",
+      "value": "#1c8ca8"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-error",
+      "value": "#e14775"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-gap",
+      "value": "#d3cdcc"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-cursor",
+      "value": "#269d69"
+    },
+    {
+      "selector": "navband_t",
+      "property": "qproperty-auto-analysis-cursor",
+      "value": "#cc7a0a"
+    },
+    {
+      "selector": "QDialog",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QLabel",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QRadioButton",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QCheckBox",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QPushButton",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QGroupBox",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QGroupBox::title",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QStatusBar",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QStatusBar QLabel",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QHeaderView::section",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QTabBar::tab",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QMenu::item",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QLineEdit",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QPlainTextEdit",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QTreeView",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QTableView",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "QListView",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "chooser_widget_t",
+      "property": "color",
+      "value": "#29242a"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword1-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword1-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword2-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword2-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword3-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-keyword3-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-string-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-string-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-comment-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-comment-italic",
+      "value": "1"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-preprocessor-weight",
+      "value": "1"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-preprocessor-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-number-fg",
+      "value": "darkcyan"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-number-weight",
+      "value": "1"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-number-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user1-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user1-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user2-fg",
+      "value": "dimgrey"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user2-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user2-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user3-fg",
+      "value": "indigo"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user3-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user3-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user4-fg",
+      "value": "sienna"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user4-weight",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-user4-italic",
+      "value": "0"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-match-line-bg",
+      "value": "#FFF2A8"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-match-text-bg",
+      "value": "#FFD64A"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-line-fg-punctuation",
+      "value": "#29242a"
+    },
+    {
+      "selector": "text_area_t",
+      "property": "qproperty-line-fg-alt-opnd",
+      "value": "#29242a"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-function-name-color",
+      "value": "blue"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-library-function-color",
+      "value": "#8080FF"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-imported-function-color",
+      "value": "fuchsia"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-data-name-color",
+      "value": "blue"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-regular-data-name-color",
+      "value": "blue"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-string-literal-color",
+      "value": "lime"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-data-string-color",
+      "value": "green"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-numeric-constant-color",
+      "value": "green"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-data-numeric-color",
+      "value": "#008040"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-keyword-color",
+      "value": "navy"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-symbol-color",
+      "value": "navy"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-register-color",
+      "value": "navy"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-local-name-color",
+      "value": "green"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-code-reference-color",
+      "value": "green"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-data-reference-color",
+      "value": "#8080FF"
+    },
+    {
+      "selector": "syntax_color_t",
+      "property": "qproperty-prefix-color",
+      "value": "silver"
+    }
+  ]
+}

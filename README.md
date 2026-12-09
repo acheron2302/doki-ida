@@ -225,7 +225,43 @@ shipped via the generated `theme_catalog.json`. To bring in more:
    on the sticker / background blocks; the bundled
    `assets/ATTRIBUTION.md` documents the upstream CDN layout.
 
-3. **Pre-warm the local cache** (offline development / air-gapped
+3. **Themes bundled with this repo** — `definitions\*.master.definition.json`
+   is merged into the catalog by `tools\generate_theme_catalog.ps1`
+   (`-LocalDefinitionsDir`, default `definitions`). Upstream wins on an id
+   collision, so the pinned snapshot is never shadowed. These definitions
+   may omit `stickers` / `background` entirely (pure palette themes such as
+   `Monokai Pro Light` and `Monokai Pro Light (Filter Sun)`, generated from
+   the JetBrains **Monokai Pro** plugin's `monokai-pro-light` and
+   `monokai-pro-light-filter-sun` editor schemes and UI themes); artwork
+   they do declare must carry an explicit `remotePath`.
+
+   Beyond the upstream key set a definition may pin the surfaces the
+   generic role model collapses onto one color: `punctuationColor` /
+   `operatorColor` (decompiler punctuation vs operator split),
+   `instructionColor`, `functionNameColor`, `preprocessorColor`,
+   `keyword2Color`, `keyword3Color`. Each falls back to the role it was
+   derived from when absent.
+
+   A definition may also ship raw CSS through `idaOverrides`: an array of
+   `{ "selector", "property", "value" }` entries (an object keyed by
+   selector works too). Entries are validated and emitted verbatim as
+   trailing blocks after the generated rules, so a theme can reproduce an
+   external `theme.css` property-for-property - the two Monokai Pro light
+   themes use this to pin every property of the reference
+   `themes/Monokai Light/theme.css` (listing, text area and Qt chrome), the
+   dialog foregrounds IDA's palette would otherwise paint, and the
+   decompiler properties that must keep IDA's base defaults. IDA drops a
+   rule whose selector list mixes a bare IDA widget selector with its
+   `[os-dark-theme="true"]` variant (observed for `text_area_t` /
+   `syntax_color_t` in the decompiler view), so both the generated blocks
+   and the overrides emit the two forms as separate blocks.
+
+   While a theme is applied the plugin also switches the application font to
+   grayscale antialiasing: IDA's default ClearType subpixel rendering paints
+   every glyph with red/blue/yellow fringes, which read as a second
+   foreground color against a themed background.
+
+4. **Pre-warm the local cache** (offline development / air-gapped
    testing):
    ```powershell
    tools\fetch_assets.ps1                       # every unique theme asset

@@ -12,6 +12,28 @@
 // Our own doki/log.h pulls pro.h in, so json is included first.
 #include <nlohmann/json.hpp>
 
+    // 4. Sticker remote path is well-formed and unique-per-theme.
+    CHECK(t.sticker.valid(),            "%s: sticker declared\n", t.displayName.c_str());
+    CHECK(!t.sticker.remote_path.empty(),
+          "%s: sticker remote_path populated ('%s')\n",
+          t.displayName.c_str(), t.sticker.remote_path.c_str());
+    CHECK(t.sticker.remote_path.rfind("stickers/vscode/", 0) == 0,
+          "%s: sticker remote_path starts with stickers/vscode/ ('%s')\n",
+          t.displayName.c_str(), t.sticker.remote_path.c_str());
+    bool stk_new = seen_sticker_paths.insert(t.sticker.remote_path).second;
+    CHECK(stk_new, "sticker remote_path '%s' is unique\n",
+          t.sticker.remote_path.c_str());
+    CHECK(t.background.valid(),         "%s: background declared\n", t.displayName.c_str());
+    CHECK(!t.background.remote_path.empty(),
+          "%s: background remote_path populated ('%s')\n",
+          t.displayName.c_str(), t.background.remote_path.c_str());
+    CHECK(t.background.remote_path.rfind("backgrounds/wallpapers/transparent/", 0) == 0,
+          "%s: background remote_path uses transparent variant ('%s')\n",
+          t.displayName.c_str(), t.background.remote_path.c_str());
+    bool wall_new = seen_wallpaper_paths.insert(t.background.remote_path).second;
+    CHECK(wall_new, "background remote_path '%s' is unique\n",
+          t.background.remote_path.c_str());
+           && css.find("doki-css-revision: 2") != std::string::npos
 #if DOKI_HAS_EMBEDDED_CATALOG
 // Same runtime source of truth as plugin.cpp. Without this the self-test
 // looks only at $IDAUSR/doki-theme/theme_catalog.json, which is no longer
@@ -22,12 +44,15 @@
 #include "doki/selftest.h"
 #include "doki/assets.h"
 #include "doki/color.h"
+#include "doki/ctext.h"
 #include "doki/palette.h"
 #include "doki/css.h"
 #include "doki/registry.h"
 #include "doki/paths.h"
 #include "doki/log.h"
 #include "doki/config.h"
+
+#include <lines.hpp>   // COLOR_ON / COLOR_OFF / COLOR_*
 
 #include <sstream>
 
@@ -398,6 +423,142 @@ static bool refs_resolved(const std::string &css)
   return true;
 }
 
+// Spot-check the bundled JetBrains Monokai Pro light themes: both ship
+// without artwork, pin the decompiler punctuation/operator split, and carry
+// the four overrides that keep the Hex-Rays name / punctuation roles on the
+// JetBrains token colors.
+static void monokai_check_theme(const char *name)
+{
+  ThemeRegistry reg;
+  if ( load_catalog_for_tests(reg) == 0 )
+  {
+    doki::msg_log("  (catalog not deployed; skipping Monokai spot-check)\n");
+    return;
+  }
+
+  const DokiThemeDefinition *mk = nullptr;
+  for ( const auto &t : reg.themes() )
+  {
+    if ( t.name == name ) { mk = &t; break; }
+  }
+  if ( mk == nullptr )
+  {
+    ++g_failures;
+    doki::msg_log("  FAIL: %s definition not found in catalog\n", name);
+    return;
+  }
+
+  CHECK(!mk->dark, "  %s is a light theme\n", name);
+  CHECK(!mk->sticker.valid() && !mk->background.valid(),
+        "  %s ships without sticker / wallpaper\n", name);
+
+  const IdaPalette p = map_theme(*mk);
+
+  // Every pinned role must honor the definition key. Colors that sit below
+  // the 3:1 readability floor (punctuationColor #92898a is right on it) are
+  // darkened by readable(), so those are checked against the floor instead
+  // of the literal value.
+  auto expect_role = [&](const char *key, const Rgba &role)
+  {
+    Rgba want;
+    if ( !parse_expected_color(*mk, key, &want) )
+    {
+      ++g_failures;
+      return;
+    }
+    if ( contrast_ratio(want, p.lst_bg) >= 3.0 )
+    {
+      CHECK(role == want, "  Monokai %s=%s (expected %s)\n", key,
+            to_css_hex(role).c_str(), mk->color(key).c_str());
+    }
+    else
+    {
+      CHECK(contrast_ratio(role, p.lst_bg) >= 3.0
+            && relative_luminance(role) < relative_luminance(want),
+            "  Monokai %s=%s (definition %s below 3:1; darkened to floor)\n",
+            key, to_css_hex(role).c_str(), mk->color(key).c_str());
+    }
+  };
+
+  expect_role("punctuationColor",   p.lst_punctuation);
+  expect_role("operatorColor",      p.lst_operator);
+  expect_role("instructionColor",   p.lst_instruction);
+  expect_role("functionNameColor",  p.lst_function);
+  expect_role("preprocessorColor",  p.lst_preprocessor);
+  expect_role("keyword2Color",      p.lst_keyword2);
+  expect_role("keyword3Color",      p.lst_keyword3);
+
+  // The themes pin the user's reference theme (themes/Monokai Light/theme.css)
+  // property-for-property, plus the dialog foregrounds IDA's palette would
+  // otherwise paint; the pins must survive CSS generation and land after the
+  // generated blocks.
+  size_t props = 0;
+  for ( const auto &sel : mk->ida_overrides )
+    props += sel.second.size();
+  CHECK(props >= 200, "  %s pins %u idaOverride properties\n", name,
+        (uint)props);
+  const std::string css = generate_theme_css(*mk, p, CssOptions{});
+  const size_t block = css.find("definition overrides (idaOverrides)");
+  CHECK(block != std::string::npos,
+        "  %s CSS carries the override block\n", name);
+  if ( block == std::string::npos )
+    return;
+
+  const std::string pinned[] = {
+      "qproperty-line-fg-insn: ",
+      "qproperty-line-fg-regular-data-name: ",
+      "qproperty-line-fg-alt-opnd: ",
+      // The decompiler keeps IDA's base defaults (the look of the user's
+      // reference theme) instead of doki's role model.
+      "qproperty-function-name-color: blue",
+      "qproperty-numeric-constant-color: green",
+      "qproperty-symbol-color: navy",
+  };
+  for ( const std::string &want : pinned )
+  {
+    CHECK(css.find(want, block) != std::string::npos,
+          "  %s CSS pins %s in the trailing override block\n", name,
+          want.c_str());
+  }
+
+  // Dialog widgets fall back to IDA's palette (light blue labels, magenta
+  // button text) unless the theme pins their foreground.
+  for ( const char *sel : { "QRadioButton", "QCheckBox", "QPushButton", "QLabel" } )
+  {
+    const auto it = mk->ida_overrides.find(sel);
+    CHECK(it != mk->ida_overrides.end()
+            && it->second.count("color") == 1
+            && it->second.at("color") == mk->color("foregroundColor"),
+          "  %s pins the %s foreground to the theme foreground\n", name, sel);
+  }
+
+  // IDA drops a widget-property rule whose selector list mixes the bare
+  // widget selector with its os-dark-theme variant (decompiler view), so the
+  // generated blocks and the overrides must emit the two forms separately.
+  CHECK(css.find("text_area_t,\ntext_area_t[os-dark-theme=\"true\"]")
+            == std::string::npos
+        && css.find("syntax_color_t,\nsyntax_color_t[os-dark-theme=\"true\"]")
+            == std::string::npos,
+        "  %s emits no mixed bare/variant selector lists\n", name);
+  CHECK(css.find("text_area_t\n{") != std::string::npos
+        && css.find("syntax_color_t\n{") != std::string::npos,
+        "  %s emits single-selector decompiler blocks\n", name);
+  CHECK(css.find("syntax_color_t[os-dark-theme=\"true\"]\n{", block)
+            != std::string::npos,
+        "  %s overrides are mirrored for os-dark-theme\n", name);
+}
+
+// Both JetBrains light variants must be present and satisfy the invariants.
+static void monokai_specific_test()
+{
+  doki::msg_log("monokai invariants:\n");
+
+  static const char *const names[] = {
+      "Monokai Pro Light", "Monokai Pro Light (Filter Sun)" };
+  for ( const char *name : names )
+    monokai_check_theme(name);
+}
+
 // Config round-trip + liveNavColorizerEnabled default test. The plugin
 // stores/loads config.json; the in-memory C++ code path is identical
 // to disk I/O minus the file write. We verify that:
@@ -522,29 +683,35 @@ static void catalog_invariants_test()
     CHECK(id_new, "id '%s' (%s) is unique\n",
           t.id.c_str(), t.displayName.c_str());
 
-    // 4. Sticker remote path is well-formed and unique-per-theme.
-    CHECK(t.sticker.valid(),            "%s: sticker declared\n", t.displayName.c_str());
-    CHECK(!t.sticker.remote_path.empty(),
-          "%s: sticker remote_path populated ('%s')\n",
-          t.displayName.c_str(), t.sticker.remote_path.c_str());
-    CHECK(t.sticker.remote_path.rfind("stickers/vscode/", 0) == 0,
-          "%s: sticker remote_path starts with stickers/vscode/ ('%s')\n",
-          t.displayName.c_str(), t.sticker.remote_path.c_str());
-    bool stk_new = seen_sticker_paths.insert(t.sticker.remote_path).second;
-    CHECK(stk_new, "sticker remote_path '%s' is unique\n",
-          t.sticker.remote_path.c_str());
+    // 4. Sticker remote path is well-formed and unique-per-theme. Themes may
+    //    ship without artwork (repo-local palette definitions), so these
+    //    checks only apply when a sticker / wallpaper is declared.
+    if ( t.sticker.valid() )
+    {
+      CHECK(!t.sticker.remote_path.empty(),
+            "%s: sticker remote_path populated ('%s')\n",
+            t.displayName.c_str(), t.sticker.remote_path.c_str());
+      CHECK(t.sticker.remote_path.rfind("stickers/vscode/", 0) == 0,
+            "%s: sticker remote_path starts with stickers/vscode/ ('%s')\n",
+            t.displayName.c_str(), t.sticker.remote_path.c_str());
+      bool stk_new = seen_sticker_paths.insert(t.sticker.remote_path).second;
+      CHECK(stk_new, "sticker remote_path '%s' is unique\n",
+            t.sticker.remote_path.c_str());
+    }
 
     // 5. Wallpaper remote path uses the transparent variant.
-    CHECK(t.background.valid(),         "%s: background declared\n", t.displayName.c_str());
-    CHECK(!t.background.remote_path.empty(),
-          "%s: background remote_path populated ('%s')\n",
-          t.displayName.c_str(), t.background.remote_path.c_str());
-    CHECK(t.background.remote_path.rfind("backgrounds/wallpapers/transparent/", 0) == 0,
-          "%s: background remote_path uses transparent variant ('%s')\n",
-          t.displayName.c_str(), t.background.remote_path.c_str());
-    bool wall_new = seen_wallpaper_paths.insert(t.background.remote_path).second;
-    CHECK(wall_new, "background remote_path '%s' is unique\n",
-          t.background.remote_path.c_str());
+    if ( t.background.valid() )
+    {
+      CHECK(!t.background.remote_path.empty(),
+            "%s: background remote_path populated ('%s')\n",
+            t.displayName.c_str(), t.background.remote_path.c_str());
+      CHECK(t.background.remote_path.rfind("backgrounds/wallpapers/transparent/", 0) == 0,
+            "%s: background remote_path uses transparent variant ('%s')\n",
+            t.displayName.c_str(), t.background.remote_path.c_str());
+      bool wall_new = seen_wallpaper_paths.insert(t.background.remote_path).second;
+      CHECK(wall_new, "background remote_path '%s' is unique\n",
+            t.background.remote_path.c_str());
+    }
 
     // 6. Reject traversal / absolute URLs in remote paths.
     auto check_safe = [](const std::string &p) -> bool
@@ -778,7 +945,9 @@ static void css_generation_test()
     for ( char c : css ) { if ( c == '{' ) ++braces; else if ( c == '}' ) --braces; }
 
     bool ok = braces == 0
-           && css.find("doki-css-revision: 2") != std::string::npos
+           && css.find(doki::kCssRevisionMarker) != std::string::npos
+           && css.find("doki-def-fingerprint: "
+                       + doki::definition_fingerprint(t)) != std::string::npos
            && css.find("@importtheme") != std::string::npos
            && css.find("CustomIDAMemo") != std::string::npos
            && css.find("qproperty-line-bg-default") != std::string::npos
@@ -802,15 +971,19 @@ static void css_generation_test()
 
 bool ida94 = css.find("CustomIDAMemo[debugging=\"true\"]") != std::string::npos
               && css.find("CustomIDAMemo[hints=\"true\"]") != std::string::npos
-              && css.find("CustomIDAMemo,\nCustomIDAMemo[os-dark-theme=\"true\"]\n{") != std::string::npos
+              // IDA drops a rule whose selector list mixes a bare widget
+              // selector with its os-dark-theme variant, so the generated
+              // blocks use the bare selector and keep separate variant blocks.
+              && css.find("CustomIDAMemo\n{") != std::string::npos
+              && css.find("CustomIDAMemo[os-dark-theme=\"true\"]\n{") != std::string::npos
               && css.find("CustomIDAMemo[os-dark-theme=\"true\"][debugging=\"true\"]") != std::string::npos
               && css.find("CustomIDAMemo[os-dark-theme=\"true\"][hints=\"true\"]") != std::string::npos
-              && css.find("navband_t,\nnavband_t[os-dark-theme=\"true\"]\n{") != std::string::npos
-              && css.find("text_area_t,\ntext_area_t[os-dark-theme=\"true\"]\n{") != std::string::npos
-              && css.find("TCpuRegs,\nTCpuRegs[os-dark-theme=\"true\"]\n{") != std::string::npos
-              && css.find("syntax_color_t,\nsyntax_color_t[os-dark-theme=\"true\"]\n{") != std::string::npos
-              && css.find("log_widget_t,\nlog_widget_t[os-dark-theme=\"true\"]\n{") != std::string::npos
-              && css.find("xref_tree_t,\nxref_tree_t[os-dark-theme=\"true\"]\n{") != std::string::npos
+              && css.find("navband_t\n{") != std::string::npos
+              && css.find("text_area_t\n{") != std::string::npos
+              && css.find("TCpuRegs\n{") != std::string::npos
+              && css.find("syntax_color_t\n{") != std::string::npos
+              && css.find("log_widget_t\n{") != std::string::npos
+              && css.find("xref_tree_t\n{") != std::string::npos
               && css.find("QWidget#doki_sticker_overlay") != std::string::npos
               && css.find("qproperty-line-fg-error              : ${doki_error};") != std::string::npos
               && css.find("qproperty-line-pfx-libfunc") != std::string::npos
@@ -919,8 +1092,7 @@ CHECK(phase28, "Phase 2-8 selectors emitted for %s\n", t.displayName.c_str());
     if ( t.background.valid() )
     {
       bool wall_on_memo = false;
-      auto memo_start = css.find(
-          "CustomIDAMemo,\nCustomIDAMemo[os-dark-theme=\"true\"]\n{");
+      auto memo_start = css.find("CustomIDAMemo\n{");
       auto memo_end   = css.find("\n}\n", memo_start);
       if ( memo_start != std::string::npos && memo_end != std::string::npos )
       {
@@ -975,6 +1147,55 @@ CHECK(phase28, "Phase 2-8 selectors emitted for %s\n", t.displayName.c_str());
   }
 }
 
+// ctext tag walker (ctext.cpp). The rewriter must only touch operator
+// characters that are currently tagged COLOR_SYMBOL, must survive the tag
+// escapes that carry no text (COLOR_ADDR payload, COLOR_ESC, COLOR_INV), and
+// must be idempotent so re-running it after every text generation is safe.
+static void ctext_split_test()
+{
+  doki::msg_log("pseudocode operator split:\n");
+
+  const std::string on  = std::string(1, COLOR_ON)  + (char)COLOR_ALTOP;
+  const std::string off = std::string(1, COLOR_OFF) + (char)COLOR_ALTOP;
+  const std::string sym_on  = std::string(1, COLOR_ON)  + (char)COLOR_SYMBOL;
+  const std::string sym_off = std::string(1, COLOR_OFF) + (char)COLOR_SYMBOL;
+
+  CHECK(doki::split_operators_in_line("v0 = 1;") == "v0 = 1;",
+        "untagged text is untouched\n");
+
+  const std::string in = sym_on + "v0 = (a1 + 1);" + sym_off;
+  const std::string want = sym_on + "v0 " + on + "=" + off + " (a1 "
+                         + on + "+" + off + " 1);" + sym_off;
+  const std::string got = doki::split_operators_in_line(in);
+  CHECK(got == want, "operators re-tagged, brackets and separators kept\n");
+
+  CHECK(doki::split_operators_in_line(got) == got,
+        "second pass is a no-op (idempotent)\n");
+
+  const std::string cmt = std::string(1, COLOR_ON) + (char)COLOR_AUTOCMT
+                        + "// a = b + c"
+                        + std::string(1, COLOR_OFF) + (char)COLOR_AUTOCMT;
+  CHECK(doki::split_operators_in_line(cmt) == cmt,
+        "operators inside another color span are left alone\n");
+
+  const std::string addr = std::string(1, COLOR_ON) + (char)COLOR_ADDR
+                         + "0000000080000001" + " x = 1;";
+  CHECK(doki::split_operators_in_line(addr) == addr,
+        "hidden address payload is not re-tagged\n");
+
+  const std::string esc = sym_on + "a" + std::string(1, COLOR_ESC) + "+"
+                        + " b" + sym_off;
+  CHECK(doki::split_operators_in_line(esc) == esc,
+        "COLOR_ESC-quoted character is literal text\n");
+
+  // A line that ends on a bare COLOR_ON must not read past the end: the
+  // trailing escape is copied through untouched.
+  const std::string truncated = sym_on + "a = 1" + std::string(1, COLOR_ON);
+  CHECK(doki::split_operators_in_line(truncated)
+          == sym_on + "a " + on + "=" + off + " 1" + std::string(1, COLOR_ON),
+        "truncated trailing tag is copied through\n");
+}
+
 bool run_selftest()
 {
   g_failures = 0;
@@ -984,10 +1205,12 @@ bool run_selftest()
   known_themes_test();
   palette_completeness_test();
   echidna_specific_test();
+  monokai_specific_test();
   asset_manager_tests();
   registry_upsert_test();
   config_round_trip_test();
   css_generation_test();
+  ctext_split_test();
   doki::msg_log("=== self-test %s (%d failure(s)) ===\n",
                 g_failures == 0 ? "PASSED" : "FAILED", g_failures);
   return g_failures == 0;

@@ -209,6 +209,7 @@ bool ThemeApplier::apply(const DokiThemeDefinition &def, bool activate,
 
   m_palette = map_theme(def);
   m_has_palette = true;
+  disable_subpixel_antialiasing();
   m_dbctx_id = get_dbctx_id();
   m_min_ea = inf_get_min_ea();
   m_max_ea = inf_get_max_ea();
@@ -255,6 +256,7 @@ void ThemeApplier::apply_live_only(const DokiThemeDefinition &def,
 {
   m_palette = map_theme(def);
   m_has_palette = true;
+  disable_subpixel_antialiasing();
   m_dbctx_id = get_dbctx_id();
   m_min_ea = inf_get_min_ea();
   m_max_ea = inf_get_max_ea();

@@ -275,6 +275,63 @@ bool DokiStickerOverlayWidget::eventFilter(QObject *watched, QEvent *event)
   return false;
 }
 
+void disable_subpixel_antialiasing()
+{
+  if ( !is_idaq() || QApplication::instance() == nullptr )
+    return;
+
+  // IDA sets explicit fonts on many widgets (menu bar, views, dialogs), so
+  // the application font alone is not enough: patch the flag everywhere.
+  // The strategy is replaced (not OR-ed): PreferDefault keeps the platform
+  // default, which on Windows is ClearType.
+  auto without_subpixel = [](QFont &font) -> bool
+  {
+    const QFont::StyleStrategy wanted = static_cast<QFont::StyleStrategy>(
+        static_cast<int>(QFont::PreferAntialias)
+        | static_cast<int>(QFont::NoSubpixelAntialias));
+    if ( font.styleStrategy() == wanted )
+      return false;
+    font.setStyleStrategy(wanted);
+    return true;
+  };
+
+  int patched = 0;
+  QFont app_font = QApplication::font();
+  if ( without_subpixel(app_font) )
+  {
+    QApplication::setFont(app_font);
+    ++patched;
+  }
+  const QWidgetList widgets = QApplication::allWidgets();
+  for ( QWidget *widget : widgets )
+  {
+    if ( widget == nullptr )
+      continue;
+    QFont font = widget->font();
+    if ( without_subpixel(font) )
+    {
+      widget->setFont(font);
+      ++patched;
+    }
+  }
+  if ( patched )
+    msg_log("  font: subpixel antialiasing disabled (%d font(s))\n", patched);
+
+  // Widgets created after this point (dialogs, new views) resolve their font
+  // later, so re-run once the UI has settled. The re-run only reschedules
+  // while it still finds unpatched fonts, so it converges.
+  static bool reapply_pending = false;
+  if ( patched > 0 && !reapply_pending )
+  {
+    reapply_pending = true;
+    QTimer::singleShot(2000, []()
+    {
+      reapply_pending = false;
+      disable_subpixel_antialiasing();
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // DokiOverlayManager
 // ---------------------------------------------------------------------------

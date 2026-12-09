@@ -25,6 +25,12 @@
 namespace doki
 {
 
+// IDA renders widget text with ClearType subpixel antialiasing, which paints
+// every glyph with red/blue/yellow fringes. Against a themed background those
+// fringes read as a second foreground color, so doki switches the application
+// font to grayscale antialiasing while a theme is applied. No-op in tty mode.
+void disable_subpixel_antialiasing();
+
 // Transparent child widget. Lives on top of a target QWidget (the IDA view
 // or pseudocode view), fills the target rect, and paints the sticker pixmap
 // at the configured anchor. Mouse/keyboard input pass through. Visual alpha

@@ -38,6 +38,43 @@ static std::string css_comment_safe(std::string s)
   return s;
 }
 
+std::string definition_fingerprint(const DokiThemeDefinition &def)
+{
+  // FNV-1a over everything that can change the emitted stylesheet.
+  uint64_t h = 1469598103934665603ull;
+  auto mix = [&h](const std::string &s)
+  {
+    for ( unsigned char c : s )
+    {
+      h ^= c;
+      h *= 1099511628211ull;
+    }
+    h ^= 0xffu;
+    h *= 1099511628211ull;
+  };
+
+  mix(def.id);
+  mix(def.dark ? "dark" : "light");
+  for ( const auto &kv : def.colors )
+  {
+    mix(kv.first);
+    mix(kv.second);
+  }
+  for ( const auto &sel : def.ida_overrides )
+  {
+    for ( const auto &pv : sel.second )
+    {
+      mix(sel.first);
+      mix(pv.first);
+      mix(pv.second);
+    }
+  }
+
+  std::ostringstream out;
+  out << std::hex << h;
+  return out.str();
+}
+
 std::string generate_theme_css(const DokiThemeDefinition &def,
                                const IdaPalette &pal,
                                const CssOptions &opt)
@@ -61,6 +98,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // installed themes must pick up. plugin.cpp compares it against
   // kCssMigrationMarker to regenerate stale theme.css files in place.
   o << "/* doki-css-revision: 2 */\n";
+  o << "/* doki-def-fingerprint: " << definition_fingerprint(def) << " */\n";
   o << "@importtheme \"" << base << "\";\n\n";
 
   // Palette variables.
@@ -206,7 +244,12 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // wallpaper is layered behind the listing, the per-line background must
   // be transparent so the image shows through.
   // See https://hex-rays.com/blog/ui-candy for the official approach.
-  o << "CustomIDAMemo,\nCustomIDAMemo[os-dark-theme=\"true\"]\n{\n";
+  // Selector lists never mix a bare IDA widget selector with its
+  // [os-dark-theme="true"] variant: IDA drops the whole rule in the
+  // decompiler view (verified with an A/B theme: text_area_t / syntax_color_t
+  // colors apply only from a single-selector block). The bare selector matches
+  // in both OS modes; the separate variant blocks below still win in dark mode.
+  o << "CustomIDAMemo\n{\n";
   if ( transparent_bg )
     o << "    qproperty-line-bg-default            : " << rgba_alpha(pal.lst_bg, 0.0) << ";\n";
   else
@@ -415,7 +458,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // Navigation band: per-type colors (Phase 8). Per-range gradient colors
   // are still painted by the C++ colorizer in apply.cpp; this CSS block
   // ensures the block-color fallback is themed too.
-  o << "navband_t,\nnavband_t[os-dark-theme=\"true\"]\n{\n";
+  o << "navband_t\n{\n";
   o << "    background-color       : ${doki_bg};\n";
   o << "    qproperty-function     : " << to_css_hex(pal.nav_function) << ";\n";
   o << "    qproperty-lib-function : " << to_css_hex(pal.nav_lib_function) << ";\n";
@@ -446,7 +489,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
 
   // Hex-Rays pseudocode / text-area colors. The qproperty-* keys map to
   // the fields exposed by text_area_t.
-  o << "text_area_t,\ntext_area_t[os-dark-theme=\"true\"]\n{\n";
+  o << "text_area_t\n{\n";
   o << "    qproperty-keyword1-fg     : ${doki_keyword};\n";
   o << "    qproperty-keyword2-fg     : ${doki_eaccent};\n";
   o << "    qproperty-keyword3-fg     : ${doki_number};\n";
@@ -487,7 +530,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // Decompiler semantic colors exposed via syntax_color_t. These cover the
   // distinct categories Hex-Rays emits (function names, library funcs,
   // imports, data references, etc.).
-  o << "syntax_color_t,\nsyntax_color_t[os-dark-theme=\"true\"]\n{\n";
+  o << "syntax_color_t\n{\n";
   o << "    qproperty-function-name-color        : ${doki_name};\n";
   o << "    qproperty-library-function-color     : ${doki_name};\n";
   o << "    qproperty-imported-function-color    : ${doki_info};\n";
@@ -517,7 +560,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "}\n\n";
 
   // CPU register pane (Phase 8).
-  o << "TCpuRegs,\nTCpuRegs[os-dark-theme=\"true\"]\n{\n";
+  o << "TCpuRegs\n{\n";
   o << "    background-color                  : " << to_css_hex(pal.secondary_bg) << ";\n";
   o << "    qproperty-register-defined        : ${doki_fg};\n";
   o << "    qproperty-register-changed        : ${doki_eaccent};\n";
@@ -530,7 +573,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "    qproperty-register-changed        : ${doki_eaccent};\n";
   o << "}\n\n";
 
-  o << "TCpuRegs ui_label_t, TCpuRegs ui_label_t[os-dark-theme=\"true\"]\n{\n";
+  o << "TCpuRegs ui_label_t\n{\n";
   o << "    color: " << to_css_hex(pal.cpu_label) << ";\n";
   o << "}\n\n";
 
@@ -544,7 +587,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   o << "    qproperty-cut-text-color-selected   : " << to_css_hex(pal.chooser_cut_selected) << ";\n";
   o << "}\n\n";
 
-  o << "log_widget_t,\nlog_widget_t[os-dark-theme=\"true\"]\n{\n";
+  o << "log_widget_t\n{\n";
   o << "    color: " << to_css_hex(pal.log_fg) << ";\n";
   o << "    background-color: " << to_css_hex(pal.log_bg) << ";\n";
   o << "}\n\n";
@@ -552,7 +595,7 @@ std::string generate_theme_css(const DokiThemeDefinition &def,
   // IDA 9.4 dark/theme.css defines xref_tree_t with qproperty-tree-background-color
 // and qproperty-search-match-color (not qproperty-tree-bg / qproperty-search-match).
 // Cross-checked against D:\tools\IDA 9.4\themes\dark\theme.css lines 607-611.
-o << "xref_tree_t,\nxref_tree_t[os-dark-theme=\"true\"]\n{\n";
+o << "xref_tree_t\n{\n";
   o << "    qproperty-tree-background-color : " << to_css_hex(pal.xref_bg) << ";\n";
   o << "    qproperty-search-match-color    : " << rgba_alpha(pal.xref_search, 0.80) << ";\n";
   o << "}\n\n";
@@ -623,7 +666,7 @@ o << "xref_tree_t,\nxref_tree_t[os-dark-theme=\"true\"]\n{\n";
 // D:\tools\IDA 9.4\themes\dark\theme.css lines 650-663). Earlier IDA versions
 // used qproperty-edge / qproperty-path-waypoint / qproperty-path-spine without
 // the suffix; these names are wrong for 9.4 and would be silently ignored.
-o << "xg_view_t, xg_view_t[os-dark-theme=\"true\"]\n{\n";
+o << "xg_view_t\n{\n";
   o << "    background-color                : " << to_css_hex(pal.xg_view_bg) << ";\n";
   o << "    qproperty-node-bg-default       : " << to_css_hex(pal.xg_node_bg) << ";\n";
   o << "    qproperty-node-bg-import        : " << to_css_hex(pal.xg_node_import) << ";\n";
@@ -638,7 +681,7 @@ o << "xg_view_t, xg_view_t[os-dark-theme=\"true\"]\n{\n";
   o << "    qproperty-path-spine-border     : " << to_css_hex(pal.xg_path) << ";\n";
   o << "}\n\n";
 
-  o << "xref_graph_widget_t QWidget, xref_graph_widget_t[os-dark-theme=\"true\"] QWidget\n{\n";
+  o << "xref_graph_widget_t QWidget\n{\n";
   o << "    background-color: " << to_css_hex(pal.xg_view_bg) << ";\n";
   o << "}\n\n";
 
@@ -659,6 +702,71 @@ o << "xg_view_t, xg_view_t[os-dark-theme=\"true\"]\n{\n";
   o << "    color: ${doki_fg};\n";
   o << "    border: 1px solid ${doki_border};\n";
   o << "}\n";
+
+  // Definition-provided raw overrides (idaOverrides). Emitted last so they
+  // win over every generated block of equal specificity, and mirrored with an
+  // [os-dark-theme="true"] variant for IDA widget selectors so doki's own
+  // variant blocks cannot shadow them in dark-OS mode. Qt classes never carry
+  // that attribute, so they are emitted verbatim.
+  //
+  // The bare and the variant form are emitted as two separate blocks: IDA
+  // drops a widget-property rule whose selector list mixes the two (verified
+  // for text_area_t / syntax_color_t in the decompiler view).
+  if ( !def.ida_overrides.empty() )
+  {
+    auto dark_variant = [](const std::string &one) -> std::string
+    {
+      const size_t end = one.find_first_of(" \t[:#");
+      const std::string head = one.substr(0, end == std::string::npos ? one.size() : end);
+      if ( head.empty() || head[0] == 'Q' || head.find("::") != std::string::npos )
+        return std::string();
+      return head + "[os-dark-theme=\"true\"]"
+           + (end == std::string::npos ? std::string() : one.substr(end));
+    };
+
+    o << "/* ---- definition overrides (idaOverrides) ---- */\n";
+    for ( const auto &sel : def.ida_overrides )
+    {
+      // A definition may carry a whole selector group; mirror every part.
+      std::string bare, variant;
+      size_t start = 0;
+      while ( start <= sel.first.size() )
+      {
+        const size_t comma = sel.first.find(',', start);
+        std::string one = sel.first.substr(
+            start, comma == std::string::npos ? std::string::npos : comma - start);
+        const size_t b = one.find_first_not_of(" \t");
+        const size_t e = one.find_last_not_of(" \t");
+        one = (b == std::string::npos) ? std::string() : one.substr(b, e - b + 1);
+        if ( !one.empty() )
+        {
+          if ( !bare.empty() )
+            bare += ",\n";
+          bare += one;
+          const std::string one_variant = dark_variant(one);
+          if ( !one_variant.empty() )
+          {
+            if ( !variant.empty() )
+              variant += ",\n";
+            variant += one_variant;
+          }
+        }
+        if ( comma == std::string::npos )
+          break;
+        start = comma + 1;
+      }
+
+      for ( const std::string *selectors : { &bare, &variant } )
+      {
+        if ( selectors->empty() )
+          continue;
+        o << *selectors << "\n{\n";
+        for ( const auto &pv : sel.second )
+          o << "    " << pv.first << ": " << pv.second << ";\n";
+        o << "}\n\n";
+      }
+    }
+  }
 
   return o.str();
 }

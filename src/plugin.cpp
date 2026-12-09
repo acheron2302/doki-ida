@@ -77,6 +77,12 @@ namespace doki
     if ( body.empty()
       || body.find(kCssMigrationMarker) == std::string::npos )
       return true;
+    // Definitions change inside plugin builds too (new colors, new
+    // idaOverrides); a matching revision marker alone would keep the old CSS.
+    const std::string fingerprint =
+        "doki-def-fingerprint: " + doki::definition_fingerprint(def);
+    if ( body.find(fingerprint) == std::string::npos )
+      return true;
     // A theme.css that still references the wallpaper must have the file
     // beside it; otherwise IDA paints no wallpaper and no apply may happen.
     if ( body.find("doki_wallpaper.png") != std::string::npos )
