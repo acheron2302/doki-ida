@@ -158,10 +158,11 @@ tools\deploy.ps1
 cmake --build build --target package        # or: tools\package.ps1
 ```
 
-The packaging step produces one archive per release:
+The packaging step produces one archive per IDA version the build
+targets:
 
 ```
-dist/doki-theme-<plugin version>.zip
+dist/doki-theme-ida<ida version>-<plugin version>.zip
 └── doki-theme/
     ├── ida-plugin.json
     ├── doki_theme.dll
@@ -170,30 +171,23 @@ dist/doki-theme-<plugin version>.zip
     └── LICENSE
 ```
 
-The manifest's `plugin.idaVersions` declares the **range** of IDA
-versions the archive supports (`>=9.2,<=9.5` in `ida-plugin.json`), so
-the plugin manager hands the same archive to every user in that range
-and the plugin repository lists the whole range.
+`ida-plugin.json` declares the **range** of IDA versions the project
+supports (`>=9.2,<=9.5`); `package.ps1` checks that the SDK it packages
+falls inside that range, then pins the **packaged** manifest to
+`==<ida version>` and tags the archive name with it. A release therefore
+carries one archive per supported SDK minor (9.2, 9.3, 9.4, 9.5), and the
+plugin manager hands each user the binary built against their own IDA -
+a 9.5 SDK build does not load in 9.2.
 
-One binary covers the whole range: the plugin is built against the
-**oldest** supported IDA SDK (9.2) and stays valid on the newer
-releases. The SDK surfaces the plugin uses (`plugmod_t`, `plugin_t`,
-`file_enumerator_t`, `TWidget`, the hook enum and the `ida.dll`
-functions it calls) are unchanged from 9.2 to 9.5, and every symbol it
-imports exists in every release of the range. The CI matrix still
-compiles the plugin against **every** supported SDK to catch API drift
-early; the release publishes the oldest-SDK build.
-
-Do not pin `plugin.idaVersions` to a single version. The plugin
-repository derives a plugin's compatibility from the first archive of
-its latest release, and the plugin manager hands that same archive to
-every IDA version the spec covers - so an exact pin makes the
-repository list (and filter by) that one version only.
+Keep `plugin.idaVersions` in `ida-plugin.json` a range. It is the
+project's declared support and the bound every matrix build is checked
+against; pinning it there would leave the per-version archives outside
+the declared support.
 
 Validate an archive before publishing it with the Hex-Rays CLI:
 
 ```console
-hcli plugin lint dist/doki-theme-1.0.0.zip
+hcli plugin lint dist/doki-theme-ida9.2-1.0.0.zip
 ```
 
 The catalog generator is also wired into CMake: `cmake --build build

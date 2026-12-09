@@ -16,18 +16,20 @@ is installed into `$IDAUSR\plugins\doki-theme\`, and IDA loads it on the
 next start.
 
 **From the release ZIP**
-Each release carries a single archive, `doki-theme-<plugin version>.zip`,
-that works on every supported IDA version (9.2 - 9.5). Unpack it and copy the
-`doki-theme` folder into your IDA `plugins` directory, either:
+Each release carries one archive per supported IDA version,
+`doki-theme-ida<version>-<plugin version>.zip` (for example
+`doki-theme-ida9.4-1.0.0.zip`). Pick the one matching your IDA version,
+unpack it and copy the `doki-theme` folder into your IDA `plugins`
+directory, either:
    - the IDA install dir: `<IDADIR>\plugins\`, or
    - your user dir: `%APPDATA%\Hex-Rays\IDA Pro\plugins\` (`$IDAUSR`).
 
 The folder must keep `ida-plugin.json` next to `doki_theme.dll`; that
 manifest is what tells IDA and the plugin manager which file to load.
 
-   > The archive is not tied to one IDA version: it is built against the
-   > oldest supported SDK (9.2) and is valid on every release in the
-   > range declared by `plugin.idaVersions`.
+   > The archive is tied to one IDA version: it is built against that
+   > version's SDK and its manifest pins `plugin.idaVersions` to it, so
+   > the plugin manager cannot hand it to a different IDA release.
 
 The theme catalog is embedded in the DLL, so there is no separate
 `theme_catalog.json` to install. Sticker and wallpaper images are NOT

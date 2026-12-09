@@ -18,16 +18,43 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.discover.outputs.matrix }}
-      release_artifact: ${{ steps.discover.outputs.release_artifact }}
-      release_sdk_minor: ${{ steps.discover.outputs.release_sdk_minor }}
     steps:
-      - name: Pick latest public HexRaysSA/ida-sdk tag per minor (>= 9.2)
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pick latest public HexRaysSA/ida-sdk tag per supported minor
         id: discover
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import json, os, re, sys, urllib.request
+
+          # The supported minors come from ida-plugin.json, the same range
+          # package.ps1 validates against. A tag outside it would fail
+          # packaging, and because the release job needs every matrix leg,
+          # one such leg would block the whole release.
+          spec = json.load(open("ida-plugin.json"))["plugin"]["idaVersions"]
+          low = high = None
+          for clause in spec.split(","):
+              m = re.match(r"^\s*(>=|<=|==)\s*v?(\d+)(?:\.(\d+))?\s*$", clause)
+              if not m:
+                  print(f"unsupported idaVersions clause {clause!r} in {spec!r}", file=sys.stderr)
+                  sys.exit(1)
+              version = (int(m.group(2)), int(m.group(3) or 0))
+              if m.group(1) == ">=":
+                  low = version
+              elif m.group(1) == "<=":
+                  high = version
+              else:
+                  low = high = version
+
+          def supported(major, minor):
+              if low is not None and (major, minor) < low:
+                  return False
+              if high is not None and (major, minor) > high:
+                  return False
+              return True
 
           token = os.environ.get("GITHUB_TOKEN", "")
           tags = []
@@ -55,7 +82,7 @@ jobs:
                   continue
               major, minor, patch, suffix = m.groups()
               major, minor, patch = int(major), int(minor), int(patch or 0)
-              if major != 9 or minor < 2:
+              if not supported(major, minor):
                   continue
               # Sort key: (major, minor, patch, suffix string) descending
               # We use tuple comparison; suffixes sort lexicographically which is fine
@@ -87,19 +114,15 @@ jobs:
               print("No matching SDK tags found among:", tags, file=sys.stderr)
               sys.exit(1)
 
+          print(f"Supported range: {spec}")
           print("Selected SDK tags:")
           for entry in matrix:
               print(f"  {entry['sdk_minor']} -> {entry['sdk_ref']}")
-          # The release ships the binary built against the OLDEST
-          # supported SDK: it is the most compatible one, since the
-          # plugin only uses SDK surfaces that are unchanged across
-          # the range and Qt/IDA APIs are forward compatible.
-          oldest = matrix[0]
-          print(f"release build: {oldest['sdk_minor']} ({oldest['artifact_name']})")
+          # Every matrix entry is released: the release job uploads one
+          # archive per SDK minor, each pinned to the IDA version it was
+          # built against.
           with open(os.environ["GITHUB_OUTPUT"], "w") as f:
               f.write("matrix=" + json.dumps({"include": matrix}) + "\n")
-              f.write(f"release_artifact={oldest['artifact_name']}\n")
-              f.write(f"release_sdk_minor={oldest['sdk_minor']}\n")
           PY
 
   build:
@@ -240,7 +263,7 @@ jobs:
           }
           Write-Host "  ok: no obvious non-namespaced public Qt imports"
 
-      - name: Write build-info.txt
+      - name: Write build info and SDK ref
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -256,8 +279,10 @@ jobs:
           Git SHA:      ${{ github.sha }}
           Git ref:      ${{ github.ref }}
           "@
-          $info | Out-File -FilePath "artifacts\build-info.txt" -Encoding utf8
-          "${{ matrix.sdk_ref }}" | Out-File -FilePath "artifacts\ida-sdk-ref.txt" -Encoding utf8
+          # Per-minor names: the release uploads every matrix artifact, and
+          # identical file names would collide on the GitHub release.
+          $info | Out-File -FilePath "artifacts\build-info-${{ matrix.sdk_minor }}.txt" -Encoding utf8
+          "${{ matrix.sdk_ref }}" | Out-File -FilePath "artifacts\ida-sdk-ref-${{ matrix.sdk_minor }}.txt" -Encoding utf8
 
       - name: Resolve plugin version
         id: version
@@ -286,10 +311,9 @@ jobs:
           IDASDK: ${{ github.workspace }}\idasdk
         run: |
           $ErrorActionPreference = "Stop"
-          # One archive per release. The manifest declares the supported
-          # IDA range (see ida-plugin.json); every matrix build packages
-          # the same layout, and the release publishes the archive built
-          # against the oldest supported SDK (the most compatible one).
+          # One archive per SDK minor: package.ps1 pins the packaged
+          # manifest to this minor and tags the archive with it, so the
+          # release can publish every matrix build side by side.
           .\tools\package.ps1 `
             -Version "${{ steps.version.outputs.version }}" `
             -IdaVersion "${{ matrix.sdk_minor }}" `
@@ -342,22 +366,34 @@ jobs:
         with:
           path: artifacts
 
-      - name: Verify the release archive exists
+      - name: Verify every SDK archive is present
         shell: bash
+        env:
+          MATRIX: ${{ needs.discover-sdk-tags.outputs.matrix }}
         run: |
           set -euo pipefail
-          artifact="${{ needs.discover-sdk-tags.outputs.release_artifact }}"
-          echo "release build: ${{ needs.discover-sdk-tags.outputs.release_sdk_minor }}"
-          ls -l "artifacts/$artifact"
-          if ! find "artifacts/$artifact" -maxdepth 1 -name '*.zip' -print -quit | grep -q .; then
-            echo "::error::no plugin archive in artifacts/$artifact" >&2
-            exit 1
-          fi
+          python3 - <<'PY'
+          import json, os, sys
+
+          matrix = json.loads(os.environ["MATRIX"])["include"]
+          missing = []
+          for entry in matrix:
+              directory = os.path.join("artifacts", entry["artifact_name"])
+              zips = sorted(f for f in os.listdir(directory) if f.endswith(".zip")) \
+                  if os.path.isdir(directory) else []
+              print(f"{entry['sdk_minor']}: {', '.join(zips) if zips else 'MISSING'}")
+              if not zips:
+                  missing.append(entry["artifact_name"])
+          if missing:
+              print("::error::no plugin archive for: " + ", ".join(missing), file=sys.stderr)
+              sys.exit(1)
+          PY
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          # One archive (plus its build info) per supported IDA SDK minor.
           files: |
-            artifacts/${{ needs.discover-sdk-tags.outputs.release_artifact }}/*.zip
-            artifacts/${{ needs.discover-sdk-tags.outputs.release_artifact }}/*.txt
+            artifacts/*/*.zip
+            artifacts/*/*.txt

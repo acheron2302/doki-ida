@@ -309,10 +309,9 @@ if(WIN32)
     # embed step above (DOKI_EMBED_CATALOG=ON), so no separate catalog
     # file needs to be staged.
     #
-    # One archive per release: the plugin is built against the oldest
-    # supported IDA SDK and stays valid for every IDA version in the
-    # range that ida-plugin.json declares, so the archive is not tied
-    # to a single IDA version.
+    # One archive per IDA version the build targets: package.ps1 pins the
+    # packaged manifest to DOKI_IDA_VERSION and tags the archive with it,
+    # so a release can carry one archive per supported SDK minor.
     #
     # ida-cmake reports IDA_SDK_VERSION as "<major>.<minor * 100>",
     # e.g. "9.30" for SDK 930. IDA itself reports "9.3", and that is the

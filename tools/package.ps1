@@ -3,7 +3,7 @@
 # The archive layout is the one the Hex-Rays plugin manager expects
 # (see https://docs.hex-rays.com/developer/publishing-plugins):
 #
-#   dist/doki-theme-1.0.0.zip
+#   dist/doki-theme-ida9.2-1.0.0.zip
 #   └── doki-theme/
 #       ├── ida-plugin.json      # plugin manifest (root of the plugin dir)
 #       ├── doki_theme.dll       # native plugin, next to the manifest
@@ -21,11 +21,12 @@
 # The plugin name ("doki-theme") must match the directory name so the
 # installed plugin directory matches the manifest's plugin.name.
 #
-# One archive per release. The binary is built against the oldest
-# supported IDA SDK and stays valid for every IDA version in the range
-# that ida-plugin.json declares, so the archive is not tied to a single
-# IDA version. The CI matrix still compiles the plugin against every
-# supported SDK to catch API drift early.
+# One archive per (release, IDA version). The CI matrix compiles the
+# plugin against every supported SDK and packages one archive per
+# minor: -IdaVersion tags the archive and pins the packaged manifest to
+# that IDA version, so the plugin manager hands each user the binary
+# built for their IDA. Without -IdaVersion the archive keeps the range
+# ida-plugin.json declares (a local build that is never published).
 #
 # Sticker and wallpaper assets are downloaded on demand from the
 # doki-theme CDN (see src/doki/assets.cpp) and cached under
@@ -43,11 +44,12 @@ param(
    [string]$Version = "1.0.0",
    [string]$DllPath = "",
    [string]$CurlDir = "",
-   # IDA version this binary was built against, e.g. "9.2". It is not
-   # written into the manifest: the packaged manifest declares the
-   # supported IDA range (see ida-plugin.json) because one binary
-   # serves every version in that range. The value is only used to
-   # check that the build SDK is inside the declared range.
+   # IDA version this binary was built against, e.g. "9.2". It must fall
+   # inside the range ida-plugin.json declares; it then tags the archive
+   # (doki-theme-ida<IdaVersion>-<Version>.zip) and pins the packaged
+   # manifest's idaVersions to "==<IdaVersion>", so the plugin manager
+   # routes that binary to exactly the IDA it was built for. Empty keeps
+   # the declared range (local builds, which are never published).
    [string]$IdaVersion = ""
 )
 
@@ -88,10 +90,10 @@ function Test-IdaVersionInSpec {
 $manifest = Get-Content -LiteralPath (Join-Path $repoRoot "ida-plugin.json") -Raw | ConvertFrom-Json
 $pluginName = $manifest.plugin.name
 
-# The shipped archive serves every IDA version in the declared range, so
-# the range must be a range: an exact pin collapses the plugin manager's
-# per-version routing (and the plugin repository's compatibility display)
-# back to a single IDA version.
+# ida-plugin.json declares the IDA versions the project supports, so it
+# must stay a range: the per-version archives are derived from it, and an
+# exact pin there would leave the other matrix builds outside the
+# declared support.
 $spec = [string]$manifest.plugin.idaVersions
 if ($spec -notmatch '[<>]') {
   throw "ida-plugin.json declares idaVersions '$spec'; it must be a range such as '>=9.2,<=9.5'."
@@ -100,11 +102,11 @@ if ($IdaVersion -and -not (Test-IdaVersionInSpec -Version $IdaVersion -Spec $spe
   throw "ida-plugin.json declares idaVersions '$spec', which does not cover the IDA version this build targets ($IdaVersion)."
 }
 $stage = Join-Path $repoRoot "dist\$pluginName"
-# One archive per release: the binary serves every IDA version in the
-# range declared by ida-plugin.json, so the archive is not tagged with
-# an IDA version. HCLI hands this single archive to every user whose
-# IDA version is in that range.
-$zip = Join-Path $repoRoot "dist\$pluginName-$Version.zip"
+# One archive per (release, IDA version). The file name must differ per
+# IDA version: a release uploads every matrix archive side by side, and
+# identical names would collide on the GitHub release.
+$zipName = if ($IdaVersion) { "$pluginName-ida$IdaVersion-$Version.zip" } else { "$pluginName-$Version.zip" }
+$zip = Join-Path $repoRoot "dist\$zipName"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 
 New-Item -ItemType Directory -Force $stage | Out-Null
@@ -140,8 +142,11 @@ $manifestPath = Join-Path $stage "ida-plugin.json"
 try {
   $text = Get-Content -LiteralPath $manifestPath -Raw
   $text = [regex]::Replace($text, '("version"\s*:\s*)"[^"]*"', "`$1""$Version""")
-  # plugin.idaVersions is left as declared in ida-plugin.json: the
-  # archive serves every IDA version in that range.
+  # A published archive carries the binary for one IDA version only, so
+  # pin the packaged manifest to it; the repo manifest keeps the range.
+  if ($IdaVersion) {
+    $text = [regex]::Replace($text, '("idaVersions"\s*:\s*)"[^"]*"', "`$1""==$IdaVersion""")
+  }
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText($manifestPath, $text, $utf8NoBom)
 } catch {
